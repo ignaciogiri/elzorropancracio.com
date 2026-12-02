@@ -7,7 +7,7 @@ import { PhotoCredits } from '@/features/province/components/photo-credits'
 import { copy } from '@/lib/copy/es-ar'
 
 export const metadata: Metadata = {
-  title: copy.landing.photoCredits,
+  title: copy.landing.credits,
 }
 
 /** Where every province and animal photo, and every song, comes from. */
@@ -22,10 +22,15 @@ export default function CreditsPage() {
         {copy.landing.backHome}
       </Link>
       <header className="grid gap-3">
-        <h1 className="type-heading text-4xl text-balance sm:text-5xl">{copy.landing.photoCredits}</h1>
-        <p className="text-pretty text-muted-foreground">{copy.landing.photoCreditsLede}</p>
+        <h1 className="type-heading text-4xl text-balance sm:text-5xl">{copy.landing.credits}</h1>
+        <p className="text-pretty text-muted-foreground">{copy.landing.creditsLede}</p>
       </header>
-      <PhotoCredits />
+      <section aria-labelledby="photo-credits" className="grid gap-4">
+        <h2 id="photo-credits" className="type-heading text-2xl text-balance">
+          {copy.landing.photosCredits}
+        </h2>
+        <PhotoCredits />
+      </section>
       <MusicCredits />
     </main>
   )

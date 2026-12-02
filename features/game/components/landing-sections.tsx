@@ -129,7 +129,7 @@ export function LandingSections({ scoreboard }: { scoreboard?: ReactNode }) {
             href="/creditos"
             className="font-medium whitespace-nowrap text-foreground/80 underline-offset-4 hover:text-foreground hover:underline"
           >
-            {copy.landing.photoCredits}
+            {copy.landing.creditsLink}
             <ArrowRightIcon weight="bold" className="ml-1.5 inline size-3 align-[-0.1em]" aria-hidden />
           </Link>
         </p>

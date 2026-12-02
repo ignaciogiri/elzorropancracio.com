@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -70,10 +71,14 @@ export function StartForm() {
               htmlFor={`avatar-${option.value}`}
               className="group relative flex cursor-pointer flex-col items-center gap-2 rounded-2xl border border-border bg-white/[0.03] p-5 transition-all hover:-translate-y-0.5 has-data-checked:border-[#8f7c3d] has-data-checked:bg-secondary/60"
             >
-              {/* biome-ignore lint/performance/noImgElement: transparent painted art */}
-              <img
+              {/* Resized by next/image: the art is ~900px, shown at 144px at most. */}
+              <Image
                 src={CHARACTER_FACE[option.value]}
                 alt=""
+                width={288}
+                height={288}
+                sizes="144px"
+                priority
                 draggable={false}
                 className="aspect-square w-full max-w-36 object-contain transition-transform duration-300 group-hover:-rotate-2 group-has-data-checked:scale-105"
               />

@@ -2,6 +2,7 @@
 
 import { Tabs } from '@base-ui/react/tabs'
 import { cn } from 'cn'
+import Image from 'next/image'
 import { useState } from 'react'
 
 import { DIFFICULTIES, type Difficulty, formatDuration } from '@/features/game/game-logic'
@@ -41,8 +42,14 @@ export function BoardTable({ entries, highlight }: { entries: ScoreEntry[]; high
               <td className="rounded-l-xl px-2 type-heading text-base tabular-nums">{i + 1}</td>
               <td className="px-2">
                 <span className="flex min-w-0 items-center gap-2">
-                  {/* biome-ignore lint/performance/noImgElement: tiny painted face */}
-                  <img src={CHARACTER_FACE[entry.avatar]} alt="" className="size-7 shrink-0 rounded-full bg-white/10 object-cover" />
+                  <Image
+                    src={CHARACTER_FACE[entry.avatar]}
+                    alt=""
+                    width={56}
+                    height={56}
+                    sizes="28px"
+                    className="size-7 shrink-0 rounded-full bg-white/10 object-cover"
+                  />
                   <span className="truncate font-medium text-[#f6eedb]">{entry.name}</span>
                   {mine && <span className="shrink-0 text-xs text-fox">{copy.scoreboard.you}</span>}
                 </span>

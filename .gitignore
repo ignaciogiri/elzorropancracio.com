@@ -52,3 +52,5 @@ _local/
 # Playwright artifacts
 /test-results/
 /playwright-report/
+# Browser-automation logs and snapshots (Playwright MCP)
+/.playwright-mcp/

@@ -549,7 +549,8 @@ export const copy = {
       },
     ],
     animalsTitle: 'Los vecinos de Pancracio',
-    creditsTitle: 'Créditos',
+    /** The landing's section about who made the game (the credits page is separate). */
+    creditsTitle: 'Autores',
     /** Credits: "Creado en 2011 por {authors} como juego educativo…" (each name linked, its social icons right after it). */
     creditsBefore: 'Creado en 2011 por ',
     creditsAnd: ' y ',
@@ -585,12 +586,15 @@ export const copy = {
     networks: { instagram: 'Instagram', linkedin: 'LinkedIn', github: 'GitHub', threads: 'Threads', x: 'X' },
     socialLabel: (network: string, name: string) => `${network} de ${name}`,
     playCta: '¡A jugar!',
-    photoCredits: 'Créditos de las fotos',
+    /** The credits page (/creditos) and its footer link: photos and music. */
+    credits: 'Créditos',
+    creditsLink: 'Créditos de fotos y música',
+    photosCredits: 'Fotos',
     musicCredits: 'Música',
     musicSource: 'Fuente',
     backHome: 'Volver al inicio',
-    photoCreditsLede:
-      'Fotos de Wikimedia Commons con licencias libres. Tocá una para ver la original.',
+    creditsLede:
+      'De dónde salen las fotos y la música del juego, todas con licencias libres. Tocá una foto para ver la original.',
     photoKinds: { province: 'Paisaje', animal: 'Animal' },
     photoCredit: (title: string, author: string, license: string) =>
       `Foto: ${title} — ${author}, ${license}`,
