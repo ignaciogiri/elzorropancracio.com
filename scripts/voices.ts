@@ -146,7 +146,19 @@ async function dialogue(): Promise<DialogueBook> {
   }
 }
 
-const manifest = voiceManifest(await clueBook(), await dialogue())
+/** Each clue's own "¿Y eso dónde queda?" follow-up (clue text → the kid's question). */
+async function clueAsks(): Promise<Record<string, string>> {
+  if (!process.env.DATABASE_URL) return {}
+  const prisma = new PrismaClient({ adapter: new PrismaPg(new Pool({ connectionString: process.env.DATABASE_URL })) })
+  try {
+    const rows = await prisma.clue.findMany({ where: { ask: { not: null } }, select: { text: true, ask: true } })
+    return Object.fromEntries(rows.flatMap((row) => (row.ask ? [[row.text, row.ask]] : [])))
+  } finally {
+    await prisma.$disconnect()
+  }
+}
+
+const manifest = voiceManifest(await clueBook(), await dialogue(), await clueAsks())
 const matching = manifest.filter(
   (l) => (!voiceFilter || l.voice === voiceFilter) && (!textFilter || l.text.toLowerCase().includes(textFilter))
 )

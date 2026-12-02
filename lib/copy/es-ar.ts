@@ -429,17 +429,9 @@ export const copy = {
     openLabel: (province: string) => `Ver la ficha de ${province}`,
     close: 'Volver',
     capital: 'Capital',
-    population: 'Población',
-    area: 'Superficie',
     region: 'Región',
     animal: 'Animal',
-    people: (n: string) => `${n} hab.`,
-    km2: (n: string) => `${n} km²`,
-    sizeRank: (rank: number) =>
-      rank === 1
-        ? 'Es la más grande de las 24 jurisdicciones del país.'
-        : `Por su tamaño, ocupa el puesto ${rank} entre las 24 jurisdicciones del país.`,
-    censusSource: 'Población: Censo 2022 (INDEC).',
+    factsTitle: 'Datos curiosos',
     photoCredit: 'Foto: Wikimedia Commons.',
   },
   scene: {
@@ -589,6 +581,8 @@ export const copy = {
     socialLabel: (network: string, name: string) => `${network} de ${name}`,
     playCta: '¡A jugar!',
     photoCredits: 'Créditos de las fotos',
+    musicCredits: 'Música',
+    musicSource: 'Fuente',
     backHome: 'Volver al inicio',
     photoCreditsLede:
       'Fotos de Wikimedia Commons con licencias libres. Tocá una para ver la original.',
@@ -830,6 +824,9 @@ export const copy = {
     newClue: 'Nueva pista',
     addClue: 'Agregar pista',
     kidRecalls: 'Lo repite al anotarla',
+    clueAsk: 'Después pregunta',
+    clueAskPlaceholder: '¿El cablecarril de Chilecito? ¿Y eso dónde queda?',
+    clueAskNone: 'Sin pregunta propia: «¿Y para qué lado queda eso?»',
     lastClue: 'Cada provincia necesita al menos una pista.',
     // Music.
     musicTitle: (province: string) => `Música en ${province}`,

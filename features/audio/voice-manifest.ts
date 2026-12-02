@@ -1,4 +1,4 @@
-import type { ClueBook } from '@/features/clue/types/clue'
+import type { ClueAsks, ClueBook } from '@/features/clue/types/clue'
 import type { Avatar } from '@/features/game/game-logic'
 import type { Speaker } from '@/features/game/game-dialogue'
 import { PROVINCES, withArticle } from '@/features/province/province-data'
@@ -35,14 +35,17 @@ export interface VoiceLine {
   pathname: string
 }
 
-
 function line(speaker: Speaker, voice: VoiceName, kind: LineKind, text: string): VoiceLine {
   const script = scriptFor(kind, text)
   return { speaker, voice, kind, text, script, pathname: clipPathname(voice, script) }
 }
 
 /** The full list, for the game's clues (the 2011 ones plus any added in the admin). */
-export function voiceManifest(clues: ClueBook, dialogue: DialogueBook = defaultDialogueBook()): VoiceLine[] {
+export function voiceManifest(
+  clues: ClueBook,
+  dialogue: DialogueBook = defaultDialogueBook(),
+  clueAsks: ClueAsks = {}
+): VoiceLine[] {
   const d = copy.dialogue
   const allClues = [...new Set(Object.values(clues).flat())]
   const lines: VoiceLine[] = []
@@ -65,6 +68,7 @@ export function voiceManifest(clues: ClueBook, dialogue: DialogueBook = defaultD
     ...allClueTopics(dialogue).map((t) => t.ask),
     ...PROVINCES.flatMap((p) => localTalk(p.code, dialogue).map((t) => t.ask)),
     ...allClues.map((clue) => d.kidRecallsClue(clue)),
+    ...allClues.flatMap((clue) => (clueAsks[clue] ? [clueAsks[clue]] : [])),
   ]
   for (const voice of KID_VOICES) {
     for (const text of new Set(asks)) lines.push(line('kid', voice, 'ask', text))
@@ -90,7 +94,8 @@ export function voiceManifest(clues: ClueBook, dialogue: DialogueBook = defaultD
     for (const text of new Set([...allClues, ...allClues.map((clue) => `${opener} ${clue}`)])) {
       lines.push(line('animal', voice, 'clue', text))
     }
-    for (const text of new Set(allClueTopics(dialogue).map((t) => t.about))) lines.push(line('animal', voice, 'fact', text))
+    for (const text of new Set(allClueTopics(dialogue).map((t) => t.about)))
+      lines.push(line('animal', voice, 'fact', text))
   }
 
   // One entry per (voice, script).

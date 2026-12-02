@@ -9,6 +9,12 @@ export interface MusicTrackInfo {
   general: boolean
   /** Provinces where it plays. */
   provinces: ProvinceCode[]
+  /** e.g. "Chacarera". */
+  genre: string | null
+  /** The attribution its license asks for (shown on the credits page). */
+  credit: string | null
+  /** Where the recording comes from. */
+  sourceUrl: string | null
 }
 
 /** Where the music plays: everywhere outside a province, or in one. */

@@ -16,7 +16,7 @@ export async function getMusicLibrary(): Promise<MusicTrackInfo[]> {
   if (!hasDatabase()) return []
   const rows = await db().musicTrack.findMany({
     orderBy: { createdAt: 'asc' },
-    select: { id: true, title: true, url: true, general: true, provinces: true },
+    select: { id: true, title: true, url: true, general: true, provinces: true, genre: true, credit: true, sourceUrl: true },
   })
   return rows.map((r) => ({ ...r, provinces: r.provinces as ProvinceCode[] }))
 }

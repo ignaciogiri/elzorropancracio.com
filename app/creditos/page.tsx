@@ -2,6 +2,7 @@ import { ArrowLeftIcon } from '@phosphor-icons/react/dist/ssr'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 
+import { MusicCredits } from '@/features/music/components/music-credits'
 import { PhotoCredits } from '@/features/province/components/photo-credits'
 import { copy } from '@/lib/copy/es-ar'
 
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
   title: copy.landing.photoCredits,
 }
 
-/** Where every province and animal photo comes from (Wikimedia Commons). */
+/** Where every province and animal photo, and every song, comes from. */
 export default function CreditsPage() {
   return (
     <main className="mx-auto grid max-w-2xl gap-10 px-6 pt-10 pb-24 sm:pt-16">
@@ -25,6 +26,7 @@ export default function CreditsPage() {
         <p className="text-pretty text-muted-foreground">{copy.landing.photoCreditsLede}</p>
       </header>
       <PhotoCredits />
+      <MusicCredits />
     </main>
   )
 }

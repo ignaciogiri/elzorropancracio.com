@@ -8,7 +8,8 @@ import { audio, type MusicMood } from '@/features/audio/audio-engine'
 import { rehydrate as rehydrateAudioSettings } from '@/features/audio/hooks/use-audio-settings'
 import { type DialogueBook, setDialogueBook } from '@/features/dialogue/dialogue-book'
 import type { MusicTrackInfo } from '@/features/music/music-library'
-import type { ClueBook } from '@/features/clue/types/clue'
+import { setClueAsks } from '@/features/clue/clue-asks'
+import type { ClueAsks, ClueBook } from '@/features/clue/types/clue'
 import { AdventureScene } from '@/features/scene/components/adventure-scene'
 
 import type { Phase } from '../game-logic'
@@ -21,10 +22,7 @@ import { GameHud } from './game-hud'
 import { PickerPanel } from './picker-panel'
 
 // WebGL only exists in the browser; the landing renders without it.
-const World = dynamic(
-  () => import('@/features/map/components/world').then((m) => m.World),
-  { ssr: false }
-)
+const World = dynamic(() => import('@/features/map/components/world').then((m) => m.World), { ssr: false })
 
 function moodFor(phase: Phase, pickerOpen: boolean): MusicMood {
   switch (phase) {
@@ -45,16 +43,19 @@ function moodFor(phase: Phase, pickerOpen: boolean): MusicMood {
 /** Owns the persistent 3D world and the in-game UI layered over it. */
 export function GameRoot({
   clues,
+  clueAsks,
   dialogue,
   music,
 }: {
   clues: Promise<ClueBook>
+  clueAsks: Promise<ClueAsks>
   dialogue: Promise<DialogueBook>
   music: Promise<MusicTrackInfo[]>
 }) {
   const clueBook = use(clues)
   // What the animals say, as edited in the admin. Set before the scenes render.
   setDialogueBook(use(dialogue))
+  setClueAsks(use(clueAsks))
   const musicLibrary = use(music)
   const location = useGame((s) => s.location)
   const phase = useGame((s) => s.phase)
@@ -87,9 +88,9 @@ export function GameRoot({
     document.documentElement.toggleAttribute('data-playing', playing)
     if (playing) {
       lenis?.scrollTo(0, { immediate: true })
-      if (lenis && "lock" in lenis) lenis.lock()
+      if (lenis && 'lock' in lenis) lenis.lock()
     } else {
-      if (lenis && "unlock" in lenis) lenis.unlock()
+      if (lenis && 'unlock' in lenis) lenis.unlock()
     }
   }, [playing, lenis])
 

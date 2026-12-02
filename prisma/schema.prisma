@@ -16,6 +16,8 @@ model Clue {
   /// 1–24, see features/province/province-data.ts
   provinceCode Int      @map("province_code") @db.SmallInt
   text         String   @db.VarChar(200)
+  /// The kid's echo, asking where it is ("¿El cablecarril de Chilecito? ¿Y eso dónde queda?").
+  ask          String?  @db.VarChar(200)
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@index([provinceCode])
@@ -76,6 +78,12 @@ model MusicTrack {
   general   Boolean  @default(false)
   /// Provinces (1–24) where it plays; several songs per province are allowed.
   provinces Int[]    @db.SmallInt
+  /// Musical genre, e.g. "Chacarera" (shown in the admin and the credits).
+  genre     String?  @db.VarChar(60)
+  /// Attribution the license asks for: authors, performers, collection, license.
+  credit    String?  @db.VarChar(400)
+  /// Where the recording comes from.
+  sourceUrl String?  @map("source_url") @db.VarChar(600)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@map("music_tracks")

@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Confetti } from '@/components/effects/confetti'
 import { callUrl } from '@/features/audio/animal-calls'
 import { audio } from '@/features/audio/audio-engine'
+import { clueAsk } from '@/features/clue/clue-asks'
 import { stopDialogue } from '@/features/game/game-dialogue'
 import { lastRightProvince, nextOnRoute } from '@/features/game/game-logic'
 import { useGame } from '@/features/game/game-store'
@@ -97,7 +98,7 @@ export function AdventureScene() {
         return item ? topicDialogue(location, item, avatar) : []
       }
       case 'where':
-        return upcoming ? whereDialogue(location, upcoming, avatar) : []
+        return upcoming ? whereDialogue(location, upcoming, avatar, clueAsk(state.currentClue)) : []
       case 'say':
         return [kidSays(saying, avatar)]
       case 'arrive':
@@ -274,7 +275,7 @@ export function AdventureScene() {
             // little deeper into what Pancracio was after.
             ...topicNext,
             ...(!asked.has('where')
-              ? [{ id: 'where', label: copy.dialogue.kidAsksWhere, onSelect: () => ask('where') }]
+              ? [{ id: 'where', label: clueAsk(state.currentClue), onSelect: () => ask('where') }]
               : []),
             // Clues added in the admin have no written follow-ups: there the
             // animal's general hints stand in.

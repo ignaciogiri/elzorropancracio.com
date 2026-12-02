@@ -3,7 +3,7 @@ import 'server-only'
 import { ElevenLabsClient } from '@elevenlabs/elevenlabs-js'
 import { list } from '@vercel/blob'
 
-import { getClueBook } from '@/features/clue/clue-queries'
+import { getClueAsks, getClueBook } from '@/features/clue/clue-queries'
 import { getDialogueBook } from '@/features/dialogue/dialogue-queries'
 
 import type { ProvinceCode } from '@/features/province/types/province'
@@ -60,7 +60,7 @@ export async function callRows(): Promise<CallRow[]> {
 
 /** Every line the game says, with what's recorded. */
 export async function voiceRows(): Promise<VoiceRow[]> {
-  const manifest = voiceManifest(await getClueBook(), await getDialogueBook())
+  const manifest = voiceManifest(await getClueBook(), await getDialogueBook(), await getClueAsks())
   const stored = await storedUnder(`${VOICES_ROOT}/`)
   return manifest.map((line) => ({
     ...line,

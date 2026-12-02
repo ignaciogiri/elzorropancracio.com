@@ -1,7 +1,7 @@
 'use server'
 
 import { requireAdmin } from '@/features/admin/admin-session'
-import { getClueBook } from '@/features/clue/clue-queries'
+import { getClueAsks, getClueBook } from '@/features/clue/clue-queries'
 import { getDialogueBook } from '@/features/dialogue/dialogue-queries'
 import { copy } from '@/lib/copy/es-ar'
 
@@ -21,7 +21,7 @@ export type RecordResult = { url: string; error?: never } | { url?: never; error
 export async function recordVoiceLine(pathname: string): Promise<RecordResult> {
   await requireAdmin()
   if (!process.env.ELEVENLABS_API_KEY) return { error: copy.voices.noKey }
-  const line = voiceManifest(await getClueBook(), await getDialogueBook()).find((l) => l.pathname === pathname)
+  const line = voiceManifest(await getClueBook(), await getDialogueBook(), await getClueAsks()).find((l) => l.pathname === pathname)
   if (!line) return { error: copy.voices.unknownLine }
   try {
     const url = await recordClip(VOICES[line.voice], line.script, line.pathname)
@@ -50,7 +50,7 @@ export async function recordAnimalCall(code: ProvinceCode): Promise<RecordResult
 async function isKnownRecording(pathname: string): Promise<boolean> {
   const calls = Object.keys(ANIMAL_CALLS).map((code) => callPathname(Number(code) as ProvinceCode))
   if (calls.includes(pathname)) return true
-  const manifest = voiceManifest(await getClueBook(), await getDialogueBook())
+  const manifest = voiceManifest(await getClueBook(), await getDialogueBook(), await getClueAsks())
   return manifest.some((l) => l.pathname === pathname)
 }
 
@@ -84,7 +84,7 @@ export async function recordEditedLines(texts: string[]): Promise<{ recorded: nu
   await requireAdmin()
   if (!process.env.ELEVENLABS_API_KEY) return { recorded: 0, error: copy.voices.noKey }
   const wanted = new Set(texts.map((t) => t.trim()).filter(Boolean).slice(0, 12))
-  const manifest = voiceManifest(await getClueBook(), await getDialogueBook())
+  const manifest = voiceManifest(await getClueBook(), await getDialogueBook(), await getClueAsks())
   const queue = manifest.filter((line) => wanted.has(line.text))
   let recorded = 0
   let error: string | null = null

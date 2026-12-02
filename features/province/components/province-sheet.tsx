@@ -9,9 +9,8 @@ import { creditsFor } from '@/features/province/province-credits'
 import { galleryFor } from '@/features/province/province-gallery'
 import { provinceVideo } from '@/features/province/province-videos'
 import { animalPhoto, getProvince, provincePhoto } from '@/features/province/province-data'
-import { areaRank } from '@/features/province/province-stats'
 import type { ProvinceCode } from '@/features/province/types/province'
-import { animalFactText, localTalk } from '@/features/scene/scene-lines'
+import { dialogueBook } from '@/features/dialogue/dialogue-book'
 import { copy } from '@/lib/copy/es-ar'
 import { gsap, useGSAP } from '@/lib/gsap'
 
@@ -42,7 +41,9 @@ export function ProvinceSheet({
   const root = useRef<HTMLDivElement>(null)
   const closeButton = useRef<HTMLButtonElement>(null)
   const province = getProvince(code)
-  const talk = localTalk(code)
+  const book = dialogueBook()
+  const facts = book.facts[code] ?? []
+  const animalNote = book.animal[code]
   const credits = creditsFor(code)
   const gallery = galleryFor(code)
   const video = videoOverride ?? provinceVideo(code)
@@ -183,18 +184,24 @@ export function ProvinceSheet({
 
           <ProvinceFacts code={code} />
 
-          <div className="grid max-w-[38rem] gap-0 text-[17px] leading-[1.6] text-pretty [&>p+p]:indent-8">
-            <p className="indent-8">
-              {talk.map((t) => (
-                <span key={t.ask}>
-                  <em className="font-medium">{t.ask}</em> {t.answer}{' '}
-                </span>
-              ))}
-              {copy.sheet.sizeRank(areaRank(code))}
-            </p>
-          </div>
+          {/* Interesting facts about the province (edited in Admin → Provincias → Ficha). */}
+          {facts.length > 0 && (
+            <section aria-labelledby="province-sheet-facts" className="grid max-w-[38rem] gap-3">
+              <h3 id="province-sheet-facts" className="type-label">
+                {copy.sheet.factsTitle}
+              </h3>
+              <ul className="grid gap-3 text-[17px] leading-[1.5] text-pretty">
+                {facts.map((fact) => (
+                  <li key={fact} className="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-2">
+                    <span aria-hidden className="text-primary">✦</span>
+                    {fact}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
-          {/* The local animal: a small portrait beside its own words. */}
+          {/* The local animal: a small portrait, and why it belongs here. */}
           <figure className="grid max-w-[38rem] grid-cols-[clamp(96px,10vw,150px)_minmax(0,1fr)] items-start gap-5 border-t border-foreground/20 pt-5">
             <div className="aspect-square overflow-hidden rounded-xl bg-muted">
               {/* biome-ignore lint/performance/noImgElement: remote media, art-directed crop */}
@@ -204,13 +211,12 @@ export function ProvinceSheet({
               <figcaption className="type-label">
                 {copy.sheet.animal}: {province.animal}
               </figcaption>
-              <blockquote className="type-dialogue text-[clamp(18px,1.5vw,22px)] leading-snug">«{animalFactText(code)}»</blockquote>
+              {animalNote && <p className="text-[17px] leading-[1.5] text-pretty">{animalNote}</p>}
             </div>
           </figure>
 
           <div className="max-w-[38rem]">
             <p className="type-meta text-muted-foreground">
-              {copy.sheet.censusSource}{' '}
               {[
                 ...(video ? [{ ...video.credit, kind: 'video' }] : []),
                 ...credits.map((c) => ({ ...c, kind: c.kind })),

@@ -8,7 +8,11 @@ import { type DialogueBook, dialogueBook } from '@/features/dialogue/dialogue-bo
 
 /** Captions carry asides in parentheses ("(capital)", heights); spoken lines drop them. */
 export function spokenLandmark(caption: string): string {
-  return caption.replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim().replace(/[.\s]+$/, '')
+  return caption
+    .replace(/\s*\([^)]*\)/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/[.\s]+$/, '')
 }
 
 export function factText(province: Province): string {
@@ -56,7 +60,11 @@ export function topicChain(topic: ClueTopic): { ask: string; about: string }[] {
  * Moreno?"). Only the original 2011 clues have one; clues added in the admin
  * don't, so the question simply isn't offered.
  */
-export function clueTopic(next: ProvinceCode, heard: string | null, book: DialogueBook = dialogueBook()): ClueTopic | null {
+export function clueTopic(
+  next: ProvinceCode,
+  heard: string | null,
+  book: DialogueBook = dialogueBook()
+): ClueTopic | null {
   if (!heard || heard !== getProvince(next).clue) return null
   const [first, ...more] = book.topics[next] ?? []
   if (!first) return null
@@ -74,10 +82,19 @@ export function topicDialogue(
   ]
 }
 
-/** "¿Y para qué lado queda eso?": the region Pancracio was heading to. */
-export function whereDialogue(here: ProvinceCode, next: ProvinceCode, avatar: Avatar | undefined): DialogueLine[] {
+/**
+ * The kid echoes the clue and asks where it is ("¿El cablecarril de
+ * Chilecito? ¿Y eso dónde queda?"); the animal names the region Pancracio
+ * was heading to.
+ */
+export function whereDialogue(
+  here: ProvinceCode,
+  next: ProvinceCode,
+  avatar: Avatar | undefined,
+  ask: string = copy.dialogue.kidAsksWhere
+): DialogueLine[] {
   return [
-    { speaker: 'kid', avatar, text: copy.dialogue.kidAsksWhere },
+    { speaker: 'kid', avatar, text: ask },
     {
       speaker: 'animal',
       province: here,

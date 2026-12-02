@@ -553,10 +553,15 @@ function Clues({
   const only = data.clues.length <= 1
   const canAdd = !pending && text.trim().length >= 8
 
-  // Every voice of a clue: each animal says it (alone and after its opener), the kid notes it down.
-  const clueTexts = (clue: string) => [clue, ...d.animalOpeners.map((o) => `${o} ${clue}`), d.kidRecallsClue(clue)]
-  const recordClue = (clue: string) =>
-    void recordEdited(clueTexts(clue.trim())).then((failed) => {
+  // Every voice of a clue: each animal says it (alone and after its opener), the kid notes it down and echoes it.
+  const clueTexts = (clue: string, ask = '') => [
+    clue,
+    ...d.animalOpeners.map((o) => `${o} ${clue}`),
+    d.kidRecallsClue(clue),
+    ...(ask ? [ask] : []),
+  ]
+  const recordClue = (clue: string, ask = '') =>
+    void recordEdited(clueTexts(clue.trim(), ask.trim())).then((failed) => {
       if (failed) setError(failed)
       router.refresh()
     })
@@ -576,15 +581,24 @@ function Clues({
 
   const [editingId, setEditingId] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
-  const saveEdit = (id: string, before: string) =>
+  const [draftAsk, setDraftAsk] = useState('')
+  const saveEdit = (id: string, before: { text: string; ask: string | null }) =>
     start(async () => {
-      if (draft.trim() === before) return setEditingId(null)
-      const result = await updateClue(id, draft)
+      const textChanged = draft.trim() !== before.text
+      const askChanged = draftAsk.trim() !== (before.ask ?? '')
+      if (!textChanged && !askChanged) return setEditingId(null)
+      const result = await updateClue(id, draft, draftAsk)
       setError(result.error)
       if (result.error) return
       setEditingId(null)
       router.refresh()
-      recordClue(draft)
+      // Record only what changed: the clue's lines, the echo, or both.
+      if (textChanged) recordClue(draft, askChanged ? draftAsk : '')
+      else
+        void recordEdited([draftAsk.trim()]).then((failed) => {
+          if (failed) setError(failed)
+          router.refresh()
+        })
     })
 
   const remove = (id: string) =>
@@ -604,10 +618,10 @@ function Clues({
               <li key={clue.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 first:pt-0">
                 {editingId === clue.id ? (
                   <form
-                    className="flex min-w-0 flex-1 basis-full gap-2"
+                    className="grid min-w-0 flex-1 basis-full gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]"
                     onSubmit={(e) => {
                       e.preventDefault()
-                      saveEdit(clue.id, clue.text)
+                      saveEdit(clue.id, clue)
                     }}
                   >
                     <Input
@@ -616,7 +630,15 @@ function Clues({
                       aria-label={c.edit}
                       maxLength={200}
                       autoFocus
-                      className="min-w-0 flex-1"
+                      className="min-w-0"
+                    />
+                    <Input
+                      value={draftAsk}
+                      onChange={(e) => setDraftAsk(e.target.value)}
+                      aria-label={c.clueAsk}
+                      placeholder={c.clueAskPlaceholder}
+                      maxLength={200}
+                      className="min-w-0 sm:order-last sm:col-span-3"
                     />
                     <Button type="submit" size="sm" disabled={pending || draft.trim().length < 8}>
                       {pending ? c.saving : c.save}
@@ -632,7 +654,18 @@ function Clues({
                     </Button>
                   </form>
                 ) : (
-                  <p className="min-w-0 flex-1 basis-72 text-pretty">{clue.text}</p>
+                  <div className="grid min-w-0 flex-1 basis-72 gap-1">
+                    <p className="text-pretty">{clue.text}</p>
+                    <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+                      <span className="text-xs font-semibold text-primary">{c.clueAsk}</span>
+                      {clue.ask ? (
+                        <span className="text-pretty">{clue.ask}</span>
+                      ) : (
+                        <span className="italic">{c.clueAskNone}</span>
+                      )}
+                      {clue.ask && <LineVoices takes={takes('kid', clue.ask)} {...voices} />}
+                    </p>
+                  </div>
                 )}
                 <div className="flex flex-wrap items-center gap-1.5">
                   <LineVoices takes={takes('animal', clue.text)} {...voices} />
@@ -645,6 +678,7 @@ function Clues({
                   <RowMenu
                     onEdit={() => {
                       setDraft(clue.text)
+                      setDraftAsk(clue.ask ?? '')
                       setEditingId(clue.id)
                     }}
                     onRemove={only ? undefined : () => remove(clue.id)}

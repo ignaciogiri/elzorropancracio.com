@@ -13,7 +13,11 @@ import type { ProvinceCode } from '@/features/province/types/province'
 import { copy } from '@/lib/copy/es-ar'
 
 /** Every line that belongs to one province's animal: its talk, its clues, hints about it. */
-function provinceTexts(code: ProvinceCode, dialogue: readonly DialogueRow[], clues: readonly string[]): Set<string> {
+function provinceTexts(
+  code: ProvinceCode,
+  dialogue: readonly DialogueRow[],
+  clues: readonly { text: string; ask: string | null }[]
+): Set<string> {
   const d = copy.dialogue
   const p = getProvince(code)
   const texts = new Set<string>([
@@ -28,15 +32,19 @@ function provinceTexts(code: ProvinceCode, dialogue: readonly DialogueRow[], clu
     d.noMoreHints,
     d.hintRegion(d.regionPhrases[p.region]),
     d.kidAsksWho,
-    d.hintAnimal(animalWithArticle(p)), d.hintCapital(p.capital), d.rangerBriefingSpoken(withArticle(p))])
+    d.hintAnimal(animalWithArticle(p)),
+    d.hintCapital(p.capital),
+    d.rangerBriefingSpoken(withArticle(p)),
+  ])
   for (const row of dialogue) {
     if (row.provinceCode !== code) continue
     if (row.ask) texts.add(row.ask)
     texts.add(row.answer)
   }
-  for (const clue of clues) {
+  for (const { text: clue, ask } of clues) {
     texts.add(clue)
     texts.add(d.kidRecallsClue(clue))
+    if (ask) texts.add(ask)
     for (const opener of d.animalOpeners) texts.add(`${opener} ${clue}`)
   }
   return texts
@@ -77,7 +85,7 @@ export async function charactersOverview(): Promise<CharactersOverview> {
     voiceAccount(),
   ])
   const cards = PROVINCES.map((p): CharacterCard => {
-    const own = clues.filter((c) => c.provinceCode === p.code).map((c) => c.text)
+    const own = clues.filter((c) => c.provinceCode === p.code)
     const texts = provinceTexts(p.code, dialogue, own)
     const voice = voiceFor('animal', { province: p.code })
     // One voice per animal: its own lines, plus the kid's and the ranger's.
@@ -125,7 +133,8 @@ export interface CharacterPage {
   briefing: string
   /** Hints any animal gives when you're lost on the way here. */
   hints: string[]
-  clues: { id: string; text: string }[]
+  /** Each clue, and the kid's echo of it asking where it is (null: the general question). */
+  clues: { id: string; text: string; ask: string | null }[]
   dialogue: DialogueRow[]
   /** Recordings of each line, keyed "speaker|text". */
   lines: Record<string, VoiceRow[]>
@@ -148,11 +157,7 @@ export async function characterPage(code: ProvinceCode): Promise<CharacterPage> 
   ])
   const p = getProvince(code)
   const own = clues.filter((c) => c.provinceCode === code)
-  const texts = provinceTexts(
-    code,
-    dialogue,
-    own.map((c) => c.text)
-  )
+  const texts = provinceTexts(code, dialogue, own)
   const lines: Record<string, VoiceRow[]> = {}
   for (const row of rows) {
     if (!texts.has(row.text)) continue
@@ -173,7 +178,7 @@ export async function characterPage(code: ProvinceCode): Promise<CharacterPage> 
       copy.dialogue.hintAnimal(animalWithArticle(p)),
       copy.dialogue.hintCapital(p.capital),
     ],
-    clues: own.map((c) => ({ id: c.id, text: c.text })),
+    clues: own.map((c) => ({ id: c.id, text: c.text, ask: c.ask })),
     dialogue: dialogue.filter((r) => r.provinceCode === code),
     lines,
     call: calls.find((c) => c.code === code) ?? null,

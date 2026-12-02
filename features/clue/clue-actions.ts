@@ -11,10 +11,7 @@ import { db } from '@/lib/db'
 import { CLUES_TAG } from './clue-cache'
 import { createClueSchema, type ClueFormState } from './clue-schema'
 
-export async function createClue(
-  _prev: ClueFormState,
-  formData: FormData
-): Promise<ClueFormState> {
+export async function createClue(_prev: ClueFormState, formData: FormData): Promise<ClueFormState> {
   await requireAdmin()
 
   const parsed = createClueSchema.safeParse({
@@ -54,14 +51,15 @@ export async function deleteClue(id: string): Promise<{ error: string | null }> 
   return { error: null }
 }
 
-/** Rewrites a clue (its voices are then recorded again from the admin). */
-export async function updateClue(id: string, text: string): Promise<{ error: string | null }> {
+/** Rewrites a clue and the kid's echo of it (their voices are then recorded again from the admin). */
+export async function updateClue(id: string, text: string, ask: string): Promise<{ error: string | null }> {
   await requireAdmin()
   const clue = await db().clue.findUnique({ where: { id } })
   if (!clue) return { error: copy.clueForm.gone }
   const parsed = createClueSchema.shape.text.safeParse(text)
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? copy.clueForm.invalid }
-  await db().clue.update({ where: { id }, data: { text: parsed.data } })
+  const echo = ask.trim().slice(0, 200)
+  await db().clue.update({ where: { id }, data: { text: parsed.data, ask: echo || null } })
   updateTag(CLUES_TAG)
   return { error: null }
 }

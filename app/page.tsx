@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
 
-import { getClueBook } from '@/features/clue/clue-queries'
+import { getClueAsks, getClueBook } from '@/features/clue/clue-queries'
 import { getDialogueBook } from '@/features/dialogue/dialogue-queries'
 import { getMusicLibrary } from '@/features/music/music-queries'
 import { GameRoot } from '@/features/game/components/game-root'
@@ -13,7 +13,12 @@ export default function HomePage() {
   return (
     <>
       <Suspense fallback={null}>
-        <GameRoot clues={getClueBook()} dialogue={getDialogueBook()} music={getMusicLibrary()} />
+        <GameRoot
+          clues={getClueBook()}
+          clueAsks={getClueAsks()}
+          dialogue={getDialogueBook()}
+          music={getMusicLibrary()}
+        />
       </Suspense>
       <LandingShell>
         <Hero />

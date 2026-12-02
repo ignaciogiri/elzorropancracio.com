@@ -6,7 +6,7 @@ import { hasDatabase, db } from '@/lib/db'
 import { isProvinceCode, PROVINCES } from '@/features/province/province-data'
 
 import { CLUES_TAG } from './clue-cache'
-import type { Clue, ClueBook } from './types/clue'
+import type { Clue, ClueAsks, ClueBook } from './types/clue'
 
 function defaultClueBook(): ClueBook {
   const book: ClueBook = {}
@@ -34,6 +34,17 @@ export async function getClueBook(): Promise<ClueBook> {
   return book
 }
 
+/** The kid's echo of each clue that has one, keyed by the clue's text. */
+export async function getClueAsks(): Promise<ClueAsks> {
+  'use cache'
+  cacheTag(CLUES_TAG)
+  cacheLife('max')
+
+  if (!hasDatabase()) return {}
+  const rows = await db().clue.findMany({ where: { ask: { not: null } }, select: { text: true, ask: true } })
+  return Object.fromEntries(rows.flatMap((row) => (row.ask ? [[row.text, row.ask]] : [])))
+}
+
 /** Every clue with its id, for the admin. */
 export async function getClues(): Promise<Clue[]> {
   'use cache'
@@ -45,9 +56,5 @@ export async function getClues(): Promise<Clue[]> {
   const rows = await db().clue.findMany({
     orderBy: [{ provinceCode: 'asc' }, { createdAt: 'asc' }],
   })
-  return rows.flatMap((row) =>
-    isProvinceCode(row.provinceCode)
-      ? [{ ...row, provinceCode: row.provinceCode }]
-      : []
-  )
+  return rows.flatMap((row) => (isProvinceCode(row.provinceCode) ? [{ ...row, provinceCode: row.provinceCode }] : []))
 }
