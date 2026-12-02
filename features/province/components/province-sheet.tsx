@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { creditsFor } from '@/features/province/province-credits'
 import { galleryFor } from '@/features/province/province-gallery'
 import { provinceVideo } from '@/features/province/province-videos'
-import { animalPhoto, getProvince, provincePhoto } from '@/features/province/province-data'
+import { animalPhoto, getProvince, provincePhoto, REGION_LABELS } from '@/features/province/province-data'
 import type { ProvinceCode } from '@/features/province/types/province'
 import { dialogueBook } from '@/features/dialogue/dialogue-book'
 import { copy } from '@/lib/copy/es-ar'
@@ -16,6 +16,9 @@ import { gsap, useGSAP } from '@/lib/gsap'
 
 import { ProvinceFacts } from './province-facts'
 import { ProvinceOutline } from './province-outline'
+
+/** The small tracked-out caps over each part of the page. */
+const KICKER = 'text-[0.6875rem] font-medium tracking-[0.16em] uppercase text-muted-foreground'
 
 export interface SheetVideo {
   src: string
@@ -72,43 +75,43 @@ export function ProvinceSheet({
     }
   }, [onClose])
 
-  // Pictures open up as they scroll into view (the sheet is its own scroller).
+  // Pictures keep their frame: each fades up once as it scrolls in, and the
+  // photo drifts gently inside it while you scroll (the sheet is its own scroller).
   useGSAP(
     () => {
       const mm = gsap.matchMedia()
       mm.add('(prefers-reduced-motion: no-preference)', () => {
         for (const frame of gsap.utils.toArray<HTMLElement>('[data-grow]')) {
+          gsap.from(frame, {
+            opacity: 0,
+            y: 32,
+            duration: 0.9,
+            ease: 'power3.out',
+            scrollTrigger: { trigger: frame, scroller: root.current, start: 'top 92%', once: true },
+          })
           const media = frame.firstElementChild
-          // Revealed from the left edge out to full width. A clip, not a scale:
-          // the picture keeps its place in the layout, so every photo shares
-          // one size and one left edge, and captions stay right under them.
+          if (!media) continue
+          // Slightly larger than the frame, so the drift never shows an edge.
           gsap.fromTo(
-            frame,
-            { clipPath: 'inset(0% 30% 0% 0% round 6px)' },
+            media,
+            { scale: 1.12, yPercent: -5 },
             {
-              clipPath: 'inset(0% 0% 0% 0% round 6px)',
+              yPercent: 5,
               ease: 'none',
-              scrollTrigger: { trigger: frame, scroller: root.current, start: 'top bottom', end: 'top 70%', scrub: true },
+              scrollTrigger: {
+                trigger: frame,
+                scroller: root.current,
+                start: 'top bottom',
+                end: 'bottom top',
+                scrub: true,
+              },
             }
           )
-          if (media) {
-            // Push in as it scrolls (zooming out read as the picture shrinking).
-            gsap.fromTo(
-              media,
-              { scale: 1 },
-              {
-                scale: 1.14,
-                ease: 'none',
-                scrollTrigger: { trigger: frame, scroller: root.current, start: 'top bottom', end: 'bottom top', scrub: true },
-              }
-            )
-          }
         }
       })
     },
     { scope: root, dependencies: [code] }
   )
-
 
   return createPortal(
     <div
@@ -120,13 +123,7 @@ export function ProvinceSheet({
       className="fixed inset-0 z-50 overflow-y-auto bg-background text-foreground"
       onClick={(event) => event.stopPropagation()}
     >
-      <Button
-        ref={closeButton}
-        variant="outline"
-        size="sm"
-        className="fixed top-5 right-5 z-10"
-        onClick={onClose}
-      >
+      <Button ref={closeButton} variant="outline" size="sm" className="fixed top-5 right-5 z-10" onClick={onClose}>
         <XIcon weight="bold" data-icon="inline-start" />
         {copy.sheet.close}
       </Button>
@@ -171,52 +168,55 @@ export function ProvinceSheet({
           the window: one long word ("Corrientes") can't wrap, and at a fixed
           size it would push the outline and the data row off the page.
         */}
-        <article className="@container grid grid-cols-[minmax(0,1fr)] content-start gap-8 lg:sticky lg:top-8 lg:self-start lg:pt-2">
-          <header className="flex items-start justify-between gap-6 pr-24 sm:pr-28">
-            <h2
-              id="province-sheet-title"
-              className="type-place min-w-0 text-[clamp(28px,10cqi,124px)]"
-            >
-              {province.name}
-            </h2>
-            <ProvinceOutline code={code} className="mt-1 h-auto w-[clamp(64px,13cqi,132px)] shrink-0 text-foreground" />
-          </header>
+        <article className="@container grid grid-cols-[minmax(0,1fr)] content-start gap-12 lg:sticky lg:top-8 lg:self-start lg:pt-2">
+          <div className="grid gap-6">
+            {/* Kicker, name and locator: the outline sits on the name's baseline. */}
+            <header className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-6 gap-y-3 pr-24 sm:pr-28">
+              <p className={`${KICKER} col-span-2 text-primary`}>{copy.sheet.kicker(REGION_LABELS[province.region])}</p>
+              <h2 id="province-sheet-title" className="type-place min-w-0 text-[clamp(28px,10cqi,124px)]">
+                {province.name}
+              </h2>
+              <ProvinceOutline code={code} className="mb-[0.4cqi] h-auto w-[clamp(56px,11cqi,112px)] text-foreground" />
+            </header>
 
-          <ProvinceFacts code={code} />
+            <ProvinceFacts code={code} />
+          </div>
 
           {/* Interesting facts about the province (edited in Admin → Provincias → Ficha). */}
           {facts.length > 0 && (
-            <section aria-labelledby="province-sheet-facts" className="grid max-w-[38rem] gap-3">
-              <h3 id="province-sheet-facts" className="type-label">
+            <section aria-labelledby="province-sheet-facts" className="grid max-w-[40rem] gap-5">
+              <h3 id="province-sheet-facts" className={KICKER}>
                 {copy.sheet.factsTitle}
               </h3>
-              <ul className="grid gap-3 text-[17px] leading-[1.5] text-pretty">
-                {facts.map((fact) => (
-                  <li key={fact} className="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-2">
-                    <span aria-hidden className="text-primary">✦</span>
-                    {fact}
+              <ol className="grid gap-5">
+                {facts.map((fact, i) => (
+                  <li key={fact} className="grid grid-cols-[3rem_minmax(0,1fr)] items-baseline gap-3">
+                    <span aria-hidden className="font-heading text-[28px] leading-none text-primary tabular-nums">
+                      {String(i + 1).padStart(2, '0')}
+                    </span>
+                    <p className="text-[19px] leading-[1.45] text-pretty">{fact}</p>
                   </li>
                 ))}
-              </ul>
+              </ol>
             </section>
           )}
 
-          {/* The local animal: a small portrait, and why it belongs here. */}
-          <figure className="grid max-w-[38rem] grid-cols-[clamp(96px,10vw,150px)_minmax(0,1fr)] items-start gap-5 border-t border-foreground/20 pt-5">
-            <div className="aspect-square overflow-hidden rounded-xl bg-muted">
+          {/* The local animal: its portrait, its name as a headline, and why it belongs here. */}
+          <figure className="grid max-w-[40rem] gap-5 sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)] sm:items-end">
+            <div className="aspect-[4/5] overflow-hidden rounded-md bg-muted">
               {/* biome-ignore lint/performance/noImgElement: remote media, art-directed crop */}
               <img className="size-full object-cover" src={animalPhoto(code)} alt={province.animal} loading="lazy" />
             </div>
-            <div className="grid gap-2">
-              <figcaption className="type-label">
-                {copy.sheet.animal}: {province.animal}
-              </figcaption>
-              {animalNote && <p className="text-[17px] leading-[1.5] text-pretty">{animalNote}</p>}
-            </div>
+            <figcaption className="grid content-end gap-3">
+              <p className={KICKER}>{copy.sheet.animalKicker}</p>
+              <p className="type-heading text-[clamp(28px,6cqi,44px)]">{province.animal}</p>
+              {animalNote && <p className="text-[17px] leading-[1.5] text-pretty text-foreground/85">{animalNote}</p>}
+            </figcaption>
           </figure>
 
-          <div className="max-w-[38rem]">
-            <p className="type-meta text-muted-foreground">
+          <div className="grid max-w-[40rem] gap-2 border-t border-foreground/15 pt-4">
+            <p className={KICKER}>{copy.sheet.photosKicker}</p>
+            <p className="text-xs leading-[1.5] text-muted-foreground">
               {[
                 ...(video ? [{ ...video.credit, kind: 'video' }] : []),
                 ...credits.map((c) => ({ ...c, kind: c.kind })),
@@ -228,7 +228,12 @@ export function ProvinceSheet({
                   </a>
                   , {c.author} (
                   {'licenseUrl' in c && c.licenseUrl ? (
-                    <a href={c.licenseUrl} target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">
+                    <a
+                      href={c.licenseUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="underline-offset-2 hover:underline"
+                    >
                       {c.license}
                     </a>
                   ) : (

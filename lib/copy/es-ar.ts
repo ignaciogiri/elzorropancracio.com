@@ -432,6 +432,9 @@ export const copy = {
     region: 'Región',
     animal: 'Animal',
     factsTitle: 'Datos curiosos',
+    kicker: (region: string) => `Provincia · ${region}`,
+    animalKicker: 'El animal de la provincia',
+    photosKicker: 'Fotos',
     photoCredit: 'Foto: Wikimedia Commons.',
   },
   scene: {

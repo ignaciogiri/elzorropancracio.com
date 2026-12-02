@@ -49,6 +49,26 @@ function indexKey(speaker: string, voice: string, text: string): string {
 }
 
 /**
+ * The index, kept in this server's memory too: reading it back from the cache
+ * on every request still cost about a second. Refreshed every 10 minutes, or
+ * at once when a line isn't in it (it may have just been added in the admin).
+ */
+let memo: { at: number; index: Promise<Record<string, string>> } | null = null
+const MEMO_MS = 10 * 60 * 1000
+
+function currentIndex(refresh = false): Promise<Record<string, string>> {
+  if (!memo || refresh || Date.now() - memo.at > MEMO_MS) {
+    const index = voiceIndex()
+    // A failed build mustn't stick: the next request tries again.
+    index.catch(() => {
+      if (memo?.index === index) memo = null
+    })
+    memo = { at: Date.now(), index }
+  }
+  return memo.index
+}
+
+/**
  * The recording of a line the game says, from Vercel Blob. Only lines in the
  * voice manifest are served, and only if they're recorded: recording happens
  * in `scripts/voices.ts`, never here, so the site never spends ElevenLabs
@@ -56,7 +76,10 @@ function indexKey(speaker: string, voice: string, text: string): string {
  */
 export async function getVoiceClip(request: ClipRequest): Promise<ClipResult> {
   if (!hasVoiceProvider()) return { status: 'not-configured' }
-  const pathname = (await voiceIndex())[indexKey(request.speaker, voiceFor(request.speaker, request), request.text)]
+  const key = indexKey(request.speaker, voiceFor(request.speaker, request), request.text)
+  let pathname = (await currentIndex())[key]
+  // Not there: maybe added since the index was built (at most once every 10s).
+  if (!pathname && memo && Date.now() - memo.at > 10_000) pathname = (await currentIndex(true))[key]
   if (!pathname) return { status: 'unknown-line' }
   // Clips live at a known address in the media store: point there straight
   // away instead of asking Blob first (one round trip less per line). A clip
