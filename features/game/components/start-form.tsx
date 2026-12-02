@@ -20,7 +20,8 @@ const AVATARS = [
 
 export function StartForm() {
   const start = useGame((s) => s.start)
-  const best = useGame((s) => s.best)
+  // The record at the difficulty the next game will be played at.
+  const best = useGame((s) => s.best[s.difficulty])
   const [avatar, setAvatar] = useState<Avatar>('girl')
 
   return (

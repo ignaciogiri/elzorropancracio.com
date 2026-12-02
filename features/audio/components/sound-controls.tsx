@@ -1,17 +1,12 @@
 'use client'
 
-import {
-  ChatCircleDotsIcon,
-  ChatCircleSlashIcon,
-  MusicNotesIcon,
-  MusicNotesSimpleIcon,
-  SpeakerHighIcon,
-  SpeakerSlashIcon,
-} from '@phosphor-icons/react'
+import { BellSimpleRingingIcon, MusicNotesIcon, UserSoundIcon } from '@phosphor-icons/react'
 import { cn } from 'cn'
 import { useEffect } from 'react'
 
-import { Toggle } from '@/components/ui/toggle'
+import { Toggle } from '@base-ui/react/toggle'
+
+import { Button } from '@/components/ui/button'
 import {
   Tooltip,
   TooltipContent,
@@ -32,15 +27,20 @@ export const SOUND_LABELS = {
   voice: 'Voces',
 } as const satisfies Record<AudioSettingKey, string>
 
+/** One icon per channel; when a channel is off its icon is dimmed. */
 const ICONS = {
-  music: { on: MusicNotesIcon, off: MusicNotesSimpleIcon },
-  sfx: { on: SpeakerHighIcon, off: SpeakerSlashIcon },
-  voice: { on: ChatCircleDotsIcon, off: ChatCircleSlashIcon },
+  music: MusicNotesIcon,
+  sfx: BellSimpleRingingIcon,
+  voice: UserSoundIcon,
 } as const satisfies Record<AudioSettingKey, unknown>
 
 const KEYS: readonly AudioSettingKey[] = ['music', 'sfx', 'voice']
 
-/** Music / effects / voices toggles, sized for a translucent HUD pill. */
+/**
+ * Music / effects / voices toggles. Each renders as the same ghost icon
+ * Button as the HUD's other controls, so they look and behave alike; an
+ * off setting shows its icon dimmed.
+ */
 export function SoundControls({ className }: { className?: string }) {
   const settings = useAudioSettings()
 
@@ -49,30 +49,26 @@ export function SoundControls({ className }: { className?: string }) {
   }, [])
 
   return (
-    <div className={cn('flex items-center gap-0.5', className)}>
+    <div className={cn('flex items-center', className)}>
       {KEYS.map((key) => {
         const on = settings[key]
-        const Icon = on ? ICONS[key].on : ICONS[key].off
+        const Icon = ICONS[key]
         return (
           <Tooltip key={key}>
             <TooltipTrigger
               render={
                 <Toggle
-                  size="sm"
+                  render={<Button variant="ghost" size="icon" />}
                   pressed={on}
                   aria-label={SOUND_LABELS[key]}
                   onPressedChange={(pressed) => {
                     settings.setSetting(key, pressed)
                     if (pressed) audio.playSfx('click')
                   }}
-                  className={cn(
-                    'rounded-full text-current hover:bg-white/15 aria-pressed:bg-white/20',
-                    !on && 'opacity-60'
-                  )}
                 />
               }
             >
-              <Icon weight={on ? 'fill' : 'regular'} className={cn(!on && 'opacity-50')} />
+              <Icon weight="fill" className={cn('size-5', !on && 'opacity-45')} />
             </TooltipTrigger>
             <TooltipContent side="bottom">{SOUND_LABELS[key]}</TooltipContent>
           </Tooltip>

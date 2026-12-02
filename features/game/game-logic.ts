@@ -7,16 +7,33 @@ import type { ClueBook } from '@/features/clue/types/clue'
  * Pure rules of "Where is Pancracio the fox?", ported from the 2011
  * `inicio.php` / `juego.php`:
  *
- * - The route has 8 different provinces. The ranger sends you to the first.
+ * - The route has 3, 5 or 8 different provinces, by difficulty (the 2011
+ *   game always had 8, now the hard one). The ranger sends you to the first.
  * - Arriving at the right province: the local animal gives a clue about the
- *   next one. Arriving at the 8th: you found Pancracio.
+ *   next one. Arriving at the last: you found Pancracio.
  * - Arriving anywhere else: +1 error, and you try again from there (the 2011
  *   game forced a trip back to the last right province; that rule is gone).
  *
  * Randomness and time are always passed in, so every function is testable.
  */
 
-export const ROUTE_LENGTH = 8
+export type Difficulty = 'easy' | 'normal' | 'hard'
+
+export const DIFFICULTIES = ['easy', 'normal', 'hard'] as const satisfies readonly Difficulty[]
+
+/** Stops on the trail for each difficulty, Pancracio's own included. */
+export const ROUTE_LENGTHS = { easy: 3, normal: 5, hard: 8 } as const satisfies Record<Difficulty, number>
+
+export const DEFAULT_DIFFICULTY: Difficulty = 'normal'
+
+export function isDifficulty(value: unknown): value is Difficulty {
+  return typeof value === 'string' && (DIFFICULTIES as readonly string[]).includes(value)
+}
+
+/** The difficulty a game is played at, read from the length of its route. */
+export function difficultyOf(state: Pick<GameState, 'route'>): Difficulty {
+  return DIFFICULTIES.find((d) => ROUTE_LENGTHS[d] === state.route.length) ?? DEFAULT_DIFFICULTY
+}
 
 /** Shown when the player leaves the name empty (player-facing, Spanish). */
 export const DEFAULT_PLAYER_NAME = 'amigo'
@@ -87,21 +104,49 @@ export const INITIAL_STATE: GameState = {
 
 export type RandomSource = () => number
 
-/** 8 distinct provinces, uniformly shuffled (partial Fisher–Yates). */
-export function createRoute(random: RandomSource): ProvinceCode[] {
-  const pool = Array.from(
-    { length: PROVINCE_COUNT },
-    (_, i) => (i + 1) as ProvinceCode
-  )
-  for (let i = 0; i < ROUTE_LENGTH; i++) {
-    const j = i + Math.floor(random() * (pool.length - i))
-    const a = pool[i]
-    const b = pool[j]
+/** `length` distinct provinces from `pool`, uniformly shuffled (partial Fisher–Yates). */
+function drawProvinces(pool: ProvinceCode[], length: number, random: RandomSource): ProvinceCode[] {
+  const drawn = [...pool]
+  for (let i = 0; i < length; i++) {
+    const j = i + Math.floor(random() * (drawn.length - i))
+    const a = drawn[i]
+    const b = drawn[j]
     if (a === undefined || b === undefined) break
-    pool[i] = b
-    pool[j] = a
+    drawn[i] = b
+    drawn[j] = a
   }
-  return pool.slice(0, ROUTE_LENGTH)
+  return drawn.slice(0, length)
+}
+
+const ALL_PROVINCES = Array.from({ length: PROVINCE_COUNT }, (_, i) => (i + 1) as ProvinceCode)
+
+/** A route of distinct provinces, uniformly shuffled. */
+export function createRoute(random: RandomSource, length: number = ROUTE_LENGTHS[DEFAULT_DIFFICULTY]): ProvinceCode[] {
+  return drawProvinces(ALL_PROVINCES, length, random)
+}
+
+/**
+ * The same route made shorter or longer. Its start never changes, so the
+ * ranger's directions stay right: a shorter trail ends sooner, a longer one
+ * goes on to new provinces.
+ */
+export function resizeRoute(route: ProvinceCode[], length: number, random: RandomSource): ProvinceCode[] {
+  if (length <= route.length) return route.slice(0, length)
+  const unused = ALL_PROVINCES.filter((code) => !route.includes(code))
+  return [...route, ...drawProvinces(unused, length - route.length, random)]
+}
+
+/**
+ * Switches the game being briefed to another difficulty. Only before the
+ * first flight: after that the trail is already being followed.
+ */
+export function changeDifficulty(state: GameState, difficulty: Difficulty, random: RandomSource): GameState {
+  if (!canChangeDifficulty(state)) return state
+  return { ...state, route: resizeRoute(state.route, ROUTE_LENGTHS[difficulty], random) }
+}
+
+export function canChangeDifficulty(state: Pick<GameState, 'phase'>): boolean {
+  return state.phase === 'briefing'
 }
 
 export function sanitizeName(raw: string): string {
@@ -113,8 +158,11 @@ export function startGame(
   route: ProvinceCode[],
   now: number
 ): GameState {
-  if (route.length !== ROUTE_LENGTH) {
-    throw new Error(`A route needs ${ROUTE_LENGTH} provinces`)
+  if (!DIFFICULTIES.some((d) => ROUTE_LENGTHS[d] === route.length)) {
+    throw new Error(`A route needs ${DIFFICULTIES.map((d) => ROUTE_LENGTHS[d]).join(', ')} provinces`)
+  }
+  if (new Set(route).size !== route.length) {
+    throw new Error('A route never repeats a province')
   }
   return {
     ...INITIAL_STATE,
@@ -202,7 +250,7 @@ export function land(
 
   if (code === nextOnRoute(state)) {
     const step = state.step + 1
-    if (step === ROUTE_LENGTH - 1) {
+    if (step === state.route.length - 1) {
       return {
         ...landed,
         step,

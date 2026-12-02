@@ -296,6 +296,42 @@ export const copy = {
     endCard: 'Fin de la aventura',
   },
 
+  /** The difficulty picker: how long Pancracio's trail is. */
+  howTo: {
+    difficulty: 'Dificultad',
+    levels: {
+      easy: 'Fácil',
+      normal: 'Normal',
+      hard: 'Difícil',
+    },
+    stops: (n: number) => `${n} paradas`,
+  },
+
+  scoreboard: {
+    title: 'Tabla de posiciones',
+    lede: 'Los que encontraron a Pancracio con menos errores, y más rápido.',
+    open: 'Ver la tabla',
+    rank: '#',
+    name: 'Nombre',
+    time: 'Tiempo',
+    errors: 'Errores',
+    path: 'Camino',
+    date: 'Fecha',
+    you: 'Vos',
+    empty: 'Todavía nadie encontró a Pancracio en esta dificultad. ¡Podés ser el primero!',
+    saving: 'Guardando tu resultado…',
+    place: (n: number, level: string) => `¡Quedaste en el puesto ${n} en ${level}!`,
+    failed: 'No pudimos guardar tu resultado en la tabla.',
+    landing: {
+      right: 'Acierto',
+      wrong: 'Error',
+      back: 'Vuelta',
+    },
+    pathLabel: (stops: string) => `Camino: ${stops}`,
+    misses: (n: number) => `${n} ${n === 1 ? 'error' : 'errores'} antes de llegar`,
+    detour: (names: string) => `Te desviaste por ${names}.`,
+  },
+
   briefing: {
     travelTo: (province: string) => `Viajar a ${province}`,
     letsGo: (province: string) => `¡Vamos a ${province}!`,
@@ -348,7 +384,7 @@ export const copy = {
       },
       {
         title: 'Volá a la provincia correcta',
-        body: 'Si te equivocás, probá en otra provincia. ¡Son ocho provincias hasta encontrarlo!',
+        body: 'Si te equivocás, probá en otra provincia. ¡Seguí el rastro hasta encontrarlo!',
       },
     ],
     animalsTitle: 'Los vecinos de Pancracio',

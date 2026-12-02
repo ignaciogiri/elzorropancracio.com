@@ -1,13 +1,15 @@
 'use client'
 
-import { ArrowCounterClockwiseIcon, HouseIcon, StarIcon } from '@phosphor-icons/react'
-import Image from 'next/image'
+import { ArrowCounterClockwiseIcon, HouseIcon, RankingIcon, StarIcon } from '@phosphor-icons/react'
 
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { audio } from '@/features/audio/audio-engine'
-import { elapsedMs, formatDuration, starsFor } from '@/features/game/game-logic'
+import { difficultyOf, elapsedMs, formatDuration, starsFor } from '@/features/game/game-logic'
 import { useGame } from '@/features/game/game-store'
-import { animalPhoto, getProvince } from '@/features/province/province-data'
+import { BoardTable } from '@/features/score/components/scoreboard'
+import { TrailPhotos } from '@/features/score/components/trail-path'
+import { useSubmitScore } from '@/features/score/hooks/use-submit-score'
 import { copy } from '@/lib/copy/es-ar'
 
 /** The win: a parchment card with the score and Pancracio's whole route. */
@@ -15,7 +17,10 @@ export function EndCard({ onLeave }: { onLeave: (fn: () => void) => void }) {
   const state = useGame()
   const stars = starsFor(state.errors)
   const ms = elapsedMs(state)
-  const isBest = state.best?.errors === state.errors && state.best.ms === ms
+  const record = state.best[difficultyOf(state)]
+  const isBest = record?.errors === state.errors && record.ms === ms
+  const level = difficultyOf(state)
+  const score = useSubmitScore()
 
   return (
     <section
@@ -43,7 +48,7 @@ export function EndCard({ onLeave }: { onLeave: (fn: () => void) => void }) {
         {[
           [copy.win.errors, String(state.errors)],
           [copy.win.time, formatDuration(ms)],
-          [copy.win.best, state.best ? formatDuration(state.best.ms) : '—'],
+          [copy.win.best, record ? formatDuration(record.ms) : '—'],
         ].map(([label, value]) => (
           <div key={label} className="rounded-2xl border border-border bg-white/[0.04] px-3 py-4">
             <dt className="type-meta text-muted-foreground">{label}</dt>
@@ -53,22 +58,42 @@ export function EndCard({ onLeave }: { onLeave: (fn: () => void) => void }) {
       </dl>
       {isBest && <p className="text-center font-heading uppercase text-primary">{copy.win.newBest}</p>}
 
-      <section>
-        <h3 className="mb-2 type-meta text-muted-foreground">{copy.win.route}</h3>
-        <ol className="grid grid-cols-4 gap-2">
-          {state.route.map((code, i) => (
-            <li key={code} className="grid justify-items-center gap-1 text-center">
-              <div className="relative size-12 overflow-hidden rounded-xl border border-border bg-card">
-                <Image src={animalPhoto(code)} alt="" fill sizes="48px" className="object-cover" />
-                <span className="absolute top-0 left-0 rounded-br-lg bg-primary px-1 text-[10px] font-bold text-white">
-                  {i + 1}
-                </span>
-              </div>
-              <span className="text-[11px] leading-tight">{getProvince(code).name}</span>
-            </li>
-          ))}
-        </ol>
+      <section className="grid gap-3 rounded-2xl border border-border bg-white/[0.03] px-3 pt-3 pb-3.5">
+        <h3 className="text-center type-meta text-muted-foreground">{copy.win.route}</h3>
+        <TrailPhotos route={state.route} trail={state.trail} />
       </section>
+
+      {/* The public board: saved as the card appears. */}
+      <div aria-live="polite" className="flex min-h-9 flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-sm">
+        {score.status === 'saving' && <span className="text-muted-foreground">{copy.scoreboard.saving}</span>}
+        {(score.status === 'failed' || score.status === 'rejected') && (
+          <span className="text-muted-foreground">{copy.scoreboard.failed}</span>
+        )}
+        {score.status === 'saved' && (
+          <>
+            <span className="font-medium">{copy.scoreboard.place(score.rank, copy.howTo.levels[level])}</span>
+            <Dialog>
+              <DialogTrigger
+                render={
+                  <Button variant="outline" size="sm" onClick={() => audio.playSfx('click')}>
+                    <RankingIcon weight="fill" data-icon="inline-start" />
+                    {copy.scoreboard.open}
+                  </Button>
+                }
+              />
+              <DialogContent className="gap-5 p-6 sm:max-w-2xl">
+                <DialogHeader>
+                  <DialogTitle className="font-heading text-3xl uppercase">
+                    {copy.scoreboard.title} · {copy.howTo.levels[level]}
+                  </DialogTitle>
+                </DialogHeader>
+                <BoardTable entries={score.board} highlight={score.id} />
+              </DialogContent>
+            </Dialog>
+          </>
+        )}
+      </div>
+
 
       <div className="flex gap-2">
         <Button

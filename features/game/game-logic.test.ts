@@ -11,7 +11,10 @@ import {
   type GameState,
   land,
   pickClue,
-  ROUTE_LENGTH,
+  ROUTE_LENGTHS,
+  changeDifficulty,
+  difficultyOf,
+  resizeRoute,
   sanitizeName,
   starsFor,
   startGame,
@@ -41,11 +44,11 @@ function newGame(): GameState {
 }
 
 describe('createRoute', () => {
-  test('has 8 distinct valid provinces', () => {
+  test('has distinct valid provinces', () => {
     for (let seed = 0; seed < 200; seed++) {
       const route = createRoute(seeded(seed))
-      expect(route).toHaveLength(ROUTE_LENGTH)
-      expect(new Set(route).size).toBe(ROUTE_LENGTH)
+      expect(route).toHaveLength(ROUTE_LENGTHS.normal)
+      expect(new Set(route).size).toBe(ROUTE_LENGTHS.normal)
       for (const code of route) {
         expect(code).toBeGreaterThanOrEqual(1)
         expect(code).toBeLessThanOrEqual(24)
@@ -170,5 +173,49 @@ describe('wrong stops remind you of the clue', () => {
     const lines = stopDialogue(game)
     expect(lines.at(-1)?.speaker).toBe('kid')
     expect(lines.at(-1)?.text).toContain('Quería conocer la Quebrada de Humahuaca.')
+  })
+})
+
+describe('difficulty', () => {
+  test('routes come in every length, without repeats', () => {
+    for (const length of Object.values(ROUTE_LENGTHS)) {
+      for (let seed = 0; seed < 50; seed++) {
+        const route = createRoute(seeded(seed), length)
+        expect(route).toHaveLength(length)
+        expect(new Set(route).size).toBe(length)
+      }
+    }
+  })
+
+  test('resizing keeps the start and never repeats a province', () => {
+    const shorter = resizeRoute(ROUTE, ROUTE_LENGTHS.easy, seeded(1))
+    expect(shorter).toEqual(ROUTE.slice(0, ROUTE_LENGTHS.easy))
+    for (let seed = 0; seed < 50; seed++) {
+      const longer = resizeRoute(ROUTE, ROUTE_LENGTHS.hard, seeded(seed))
+      expect(longer.slice(0, ROUTE.length)).toEqual(ROUTE)
+      expect(new Set(longer).size).toBe(ROUTE_LENGTHS.hard)
+    }
+  })
+
+  test('changes only during the briefing', () => {
+    const game = newGame()
+    const easy = changeDifficulty(game, 'easy', seeded(2))
+    expect(difficultyOf(easy)).toBe('easy')
+    expect(easy.route[0]).toBe(ROUTE[0] as ProvinceCode)
+
+    const underway = fly(newGame(), 18)
+    expect(changeDifficulty(underway, 'hard', seeded(2))).toBe(underway)
+  })
+
+  test('an easy trail is won at its last stop', () => {
+    let game = changeDifficulty(newGame(), 'easy', seeded(3))
+    for (const code of game.route) game = fly(game, code)
+    expect(game.phase).toBe('won')
+    expect(game.step).toBe(ROUTE_LENGTHS.easy - 1)
+  })
+
+  test('a route of the wrong length is refused', () => {
+    expect(() => startGame({ name: 'x', avatar: 'boy' }, ROUTE.slice(0, 6), 0)).toThrow()
+    expect(() => startGame({ name: 'x', avatar: 'boy' }, [18, 18, 9, 24, 1], 0)).toThrow()
   })
 })

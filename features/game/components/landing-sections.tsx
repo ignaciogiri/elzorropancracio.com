@@ -1,4 +1,5 @@
 import Image from 'next/image'
+import type { ReactNode } from 'react'
 
 import { Marquee } from '@/components/ui/marquee'
 import { creditsFor } from '@/features/province/province-credits'
@@ -6,7 +7,7 @@ import { animalPhoto, PROVINCES } from '@/features/province/province-data'
 import { copy } from '@/lib/copy/es-ar'
 
 /** Static, server-rendered content below the hero. */
-export function LandingSections() {
+export function LandingSections({ scoreboard }: { scoreboard?: ReactNode }) {
   return (
     <div className="relative z-10 rounded-t-[2.5rem] bg-background shadow-[0_-20px_60px_-30px_rgb(0_0_0/0.35)]">
       <section id="how-to-play" className="mx-auto grid max-w-5xl gap-10 px-6 py-20">
@@ -48,6 +49,8 @@ export function LandingSections() {
           ))}
         </Marquee>
       </section>
+
+      {scoreboard}
 
       <footer className="mx-auto grid max-w-5xl gap-3 px-6 pt-10 pb-20">
         <h2 className="type-heading text-2xl ">{copy.landing.creditsTitle}</h2>

@@ -11,7 +11,6 @@ import {
 import { SoundControls } from '@/features/audio/components/sound-controls'
 import { copy } from '@/lib/copy/es-ar'
 
-import { ROUTE_LENGTH } from '../game-logic'
 import { useGame } from '../game-store'
 import { NotebookDialog } from './notebook-dialog'
 
@@ -19,6 +18,7 @@ export function GameHud() {
   const step = useGame((s) => s.step)
   const errors = useGame((s) => s.errors)
   const quit = useGame((s) => s.quit)
+  const stops = useGame((s) => s.route.length)
   const found = Math.max(0, step + 1)
 
   return (
@@ -30,7 +30,7 @@ export function GameHud() {
             render={
               <ol
                 className="pointer-events-auto relative flex w-40 items-center justify-between py-2"
-                aria-label={copy.hud.trailLabel(found, ROUTE_LENGTH)}
+                aria-label={copy.hud.trailLabel(found, stops)}
               />
             }
           >
@@ -38,9 +38,9 @@ export function GameHud() {
             <span
               aria-hidden
               className="absolute left-1 h-0.5 rounded-full bg-fox shadow-[0_0_8px_var(--fox)] transition-[width] duration-700 ease-out"
-              style={{ width: `calc((100% - 0.5rem) * ${Math.max(0, found - 1) / (ROUTE_LENGTH - 1)})` }}
+              style={{ width: `calc((100% - 0.5rem) * ${Math.max(0, found - 1) / Math.max(1, stops - 1)})` }}
             />
-            {Array.from({ length: ROUTE_LENGTH }, (_, i) => {
+            {Array.from({ length: stops }, (_, i) => {
               const current = i === found - 1
               return (
                 <li
@@ -57,31 +57,39 @@ export function GameHud() {
               )
             })}
           </TooltipTrigger>
-          <TooltipContent side="bottom">{copy.hud.trailLabel(found, ROUTE_LENGTH)}</TooltipContent>
+          <TooltipContent side="bottom">{copy.hud.trailLabel(found, stops)}</TooltipContent>
         </Tooltip>
-        <span className={`text-xs font-semibold tabular-nums ${errors ? 'text-red-300' : 'text-white/60'}`}>
+        <span className={`text-xs font-semibold tabular-nums ${errors ? 'text-[color-mix(in_oklab,var(--red)_55%,var(--foreground))]' : 'text-white/60'}`}>
           {copy.hud.errors(errors)}
         </span>
       </div>
 
-      <div className="pointer-events-auto flex items-center text-white/80 [&_button]:bg-transparent [&_button]:hover:bg-white/10 [&_button]:hover:text-white [&_button[data-pressed]]:bg-transparent [&_button[data-pressed]]:text-white [&_button[aria-pressed=false]]:text-white/40">
-        <NotebookDialog
-          trigger={
-            <Button variant="ghost" size="icon" aria-label={copy.hud.notebook}>
-              <BookOpenTextIcon weight="duotone" />
-            </Button>
-          }
-        />
+      <div className="pointer-events-auto flex items-center text-white/80 [&_button]:bg-transparent [&_button]:hover:bg-white/10 [&_button]:hover:text-white">
+        {/* Every control: a ghost icon button with a tooltip below it. */}
+        <Tooltip>
+          <NotebookDialog
+            trigger={
+              <TooltipTrigger
+                render={
+                  <Button variant="ghost" size="icon" aria-label={copy.hud.notebook}>
+                    <BookOpenTextIcon weight="fill" className="size-5" />
+                  </Button>
+                }
+              />
+            }
+          />
+          <TooltipContent side="bottom">{copy.hud.notebook}</TooltipContent>
+        </Tooltip>
         <SoundControls />
         <Tooltip>
           <TooltipTrigger
             render={
               <Button variant="ghost" size="icon" aria-label={copy.hud.quit} onClick={quit}>
-                <SignOutIcon weight="bold" />
+                <SignOutIcon weight="fill" className="size-5" />
               </Button>
             }
           />
-          <TooltipContent>{copy.hud.quit}</TooltipContent>
+          <TooltipContent side="bottom">{copy.hud.quit}</TooltipContent>
         </Tooltip>
       </div>
     </header>

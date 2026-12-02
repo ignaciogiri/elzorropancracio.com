@@ -2,7 +2,7 @@
 
 import type { DialogueLine, Speaker } from '@/features/game/game-dialogue'
 
-import { type AudioGraph, createGraph, rampTo } from './audio-graph'
+import { type AudioGraph, createGraph, MUSIC_LEVEL, rampTo } from './audio-graph'
 import { MusicPlayer } from './audio-music'
 import { playFanfare, playSfxOn } from './audio-sfx'
 import { VoicePlayer } from './audio-voice'
@@ -28,9 +28,6 @@ export type SfxName =
   | 'type'
 
 export type MusicMood = 'title' | 'map' | 'province' | 'flight' | 'win' | 'off'
-
-/** Background music sits well under voices and effects. */
-const MUSIC_LEVEL = 0.35
 
 /** Silence before the tune restarts after the win fanfare. */
 const FANFARE_SECONDS = 2.4

@@ -9,12 +9,18 @@ import type { ClueBook } from '@/features/clue/types/clue'
 import type { ProvinceCode } from '@/features/province/types/province'
 
 import {
+  changeDifficulty,
   createRoute,
+  DEFAULT_DIFFICULTY,
+  type Difficulty,
+  difficultyOf,
   depart,
   elapsedMs,
   INITIAL_STATE,
+  isDifficulty,
   land,
   type GameState,
+  ROUTE_LENGTHS,
   type Player,
   startGame,
 } from './game-logic'
@@ -33,10 +39,15 @@ interface GameStore extends GameState {
   selection: ProvinceCode | null
   /** Which line of the current stop's dialogue is showing. */
   lineIndex: number
-  best: BestScore | null
+  /** How long the next trail is; remembered between games. */
+  difficulty: Difficulty
+  /** Best finish at each difficulty: a short trail isn't compared with a long one. */
+  best: Partial<Record<Difficulty, BestScore>>
 
   setClueBook: (clues: ClueBook) => void
   start: (player: Player) => void
+  /** Picks the difficulty; the game being briefed (before its first flight) follows. */
+  setDifficulty: (difficulty: Difficulty) => void
   openPicker: () => void
   closePicker: () => void
   select: (code: ProvinceCode | null) => void
@@ -57,17 +68,23 @@ export const useGame = create<GameStore>()(
       pickerOpen: false,
       selection: null,
       lineIndex: 0,
-      best: null,
+      difficulty: DEFAULT_DIFFICULTY,
+      best: {},
 
       setClueBook: (clueBook) => set({ clueBook }),
 
       start: (player) =>
         set({
-          ...startGame(player, createRoute(Math.random), Date.now()),
+          ...startGame(player, createRoute(Math.random, ROUTE_LENGTHS[get().difficulty]), Date.now()),
           pickerOpen: false,
           selection: null,
           lineIndex: 0,
         }),
+
+      setDifficulty: (difficulty) => {
+        const state = get()
+        set({ ...changeDifficulty(state, difficulty, Math.random), difficulty })
+      },
 
       openPicker: () => set({ pickerOpen: true, selection: null }),
       closePicker: () => set({ pickerOpen: false, selection: null }),
@@ -88,13 +105,15 @@ export const useGame = create<GameStore>()(
         })
         let best = state.best
         if (next.phase === 'won') {
+          const level = difficultyOf(next)
           const score = { errors: next.errors, ms: elapsedMs(next) }
+          const record = best[level]
           if (
-            !best ||
-            score.errors < best.errors ||
-            (score.errors === best.errors && score.ms < best.ms)
+            !record ||
+            score.errors < record.errors ||
+            (score.errors === record.errors && score.ms < record.ms)
           ) {
-            best = score
+            best = { ...best, [level]: score }
           }
         }
         set({ ...next, lineIndex: 0, best })
@@ -119,7 +138,18 @@ export const useGame = create<GameStore>()(
     {
       name: 'pancracio:records',
       storage: createJSONStorage(browserStorage),
-      partialize: (s) => ({ best: s.best }),
+      partialize: (s) => ({ best: s.best, difficulty: s.difficulty }),
+      // v0 kept one best score, from the days every trail had 8 stops: hard.
+      version: 1,
+      migrate: (persisted, version) => {
+        const saved = (persisted ?? {}) as { best?: unknown; difficulty?: unknown }
+        const difficulty = isDifficulty(saved.difficulty) ? saved.difficulty : DEFAULT_DIFFICULTY
+        if (version === 0) {
+          const old = saved.best as BestScore | null | undefined
+          return { difficulty, best: old ? { hard: old } : {} }
+        }
+        return { difficulty, best: (saved.best ?? {}) as Partial<Record<Difficulty, BestScore>> }
+      },
       // Rehydrated from a client effect so the server render stays static.
       skipHydration: true,
     }

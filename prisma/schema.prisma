@@ -22,3 +22,24 @@ model Clue {
   @@map("clues")
 }
 
+/// One finished game on the public scoreboard.
+model Score {
+  id         String   @id @default(cuid())
+  /// As the player typed it, sanitized and checked (see features/score).
+  name       String   @db.VarChar(24)
+  /// "boy" | "girl"
+  avatar     String   @db.VarChar(8)
+  /// "easy" | "normal" | "hard": 3, 5 or 8 stops.
+  difficulty String   @db.VarChar(8)
+  errors     Int      @db.SmallInt
+  /// Time from the first word of the briefing to finding Pancracio.
+  ms         Int
+  /// Pancracio's route: the provinces to find, in order.
+  route      Int[]    @db.SmallInt
+  /// Every province landed on, in order, wrong guesses included.
+  trail      Int[]    @db.SmallInt
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([difficulty, errors, ms])
+  @@map("scores")
+}

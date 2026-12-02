@@ -13,7 +13,7 @@ import './scene.css'
 /** Painted character art (gouache storybook style), cut out on transparency. */
 export const CHARACTER_ART = {
   boy: mediaUrl('characters/boy.webp'),
-  girl: mediaUrl('characters/girl.webp'),
+  girl: mediaUrl('characters/girl-2.webp'),
   fox: mediaUrl('characters/fox.webp'),
   ranger: mediaUrl('characters/ranger.webp'),
 } as const
@@ -21,7 +21,7 @@ export const CHARACTER_ART = {
 /** Painted head portraits, same style and characters. */
 export const CHARACTER_FACE = {
   boy: mediaUrl('characters/boy-head.webp'),
-  girl: mediaUrl('characters/girl-head.webp'),
+  girl: mediaUrl('characters/girl-head-2.webp'),
 } as const
 
 export type CharacterId = keyof typeof CHARACTER_ART

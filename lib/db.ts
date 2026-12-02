@@ -34,7 +34,9 @@ export function hasDatabase(): boolean {
  * instance is suspended. Lazy, so builds without a database still work.
  */
 export function db(): PrismaClient {
-  if (globalForDb.prisma) return globalForDb.prisma
+  // After `prisma generate` (a new migration) the module brings a new class:
+  // a client cached by an earlier version of it lacks the new models.
+  if (globalForDb.prisma instanceof PrismaClient) return globalForDb.prisma
 
   const connectionString = process.env.DATABASE_URL
   if (!connectionString) {

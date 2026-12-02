@@ -7,6 +7,9 @@
  *   (voice: source ─> analyser ─> voice gain, dry only)      ┘
  */
 
+/** Background music master level: it sits well under voices and effects. */
+export const MUSIC_LEVEL = 0.035
+
 export interface AudioGraph {
   ctx: AudioContext
   master: GainNode
@@ -74,7 +77,7 @@ export function createGraph(): AudioGraph | null {
   const musicMood = ctx.createGain()
   musicMood.gain.value = 0
   const music = ctx.createGain()
-  music.gain.value = 0.35
+  music.gain.value = MUSIC_LEVEL
   musicMood.connect(music)
   music.connect(compressor)
   const musicSend = ctx.createGain()
