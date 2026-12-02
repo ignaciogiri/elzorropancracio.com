@@ -159,6 +159,7 @@ function TalkTimeline({
       body: (
         <>
           {animalSays(d.notSeenHere)}
+          {animalSays(d.notYetHere)}
           {kidSays(copy.scene.tryElsewhere)}
         </>
       ),

@@ -7,6 +7,7 @@ import {
   createRoute,
   depart,
   elapsedMs,
+  isAheadOnRoute,
   formatDuration,
   type GameState,
   land,
@@ -108,6 +109,17 @@ describe('a game', () => {
     expect(game.phase).toBe('clue')
     expect(game.step).toBe(1)
     expect(game.errors).toBe(1)
+  })
+
+  test('landing early on his route is not a mistake: he just is not there yet', () => {
+    let game = fly(newGame(), ROUTE[0] as ProvinceCode)
+    const later = ROUTE[4] as ProvinceCode
+    game = fly(game, later)
+    expect(game.phase).toBe('wrong')
+    expect(game.errors).toBe(0)
+    expect(isAheadOnRoute(game, later)).toBe(true)
+    // The next stop itself isn't "ahead": it's simply right.
+    expect(isAheadOnRoute(game, ROUTE[1] as ProvinceCode)).toBe(false)
   })
 
   test('going back to the last right province still repeats its clue', () => {

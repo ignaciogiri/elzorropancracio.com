@@ -4,7 +4,7 @@ import { getProvince, withArticle } from '@/features/province/province-data'
 import type { ProvinceCode } from '@/features/province/types/province'
 
 import type { Avatar, GameState } from './game-logic'
-import { DEFAULT_PLAYER_NAME, nextOnRoute } from './game-logic'
+import { DEFAULT_PLAYER_NAME, isAheadOnRoute, nextOnRoute } from './game-logic'
 
 export type Speaker = 'kid' | 'animal' | 'ranger' | 'fox'
 
@@ -71,7 +71,9 @@ export function stopDialogue(state: GameState): DialogueLine[] {
   }
 
   if (state.phase === 'wrong') {
-    const lines: DialogueLine[] = [ask, { speaker: 'animal', province: here, text: copy.dialogue.notSeenHere }]
+    // Further along his route, the animal can tell he's coming.
+    const answer = isAheadOnRoute(state, here) ? copy.dialogue.notYetHere : copy.dialogue.notSeenHere
+    const lines: DialogueLine[] = [ask, { speaker: 'animal', province: here, text: answer }]
     // Remind the player what they're following: it stays up while they choose.
     if (state.currentClue) {
       lines.push({ speaker: 'kid', avatar, text: copy.dialogue.kidRecallsClue(state.currentClue) })

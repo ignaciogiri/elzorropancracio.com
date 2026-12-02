@@ -35,6 +35,8 @@ export const copy = {
     ],
     /** Wrong province: no forced trip back any more (the 2011 game sent you back). */
     notSeenHere: 'Por aquí no lo hemos visto. ¡Probá en otra provincia!',
+    /** Landing on a province further along Pancracio's route: not wrong, just early. */
+    notYetHere: '¡Pancracio todavía no pasó por acá! Pero me parece que va a venir… Seguí sus pistas.',
     /** At a wrong stop the kid reads the clue back from the notebook. */
     kidRecallsClue: (clue: string) => `Mi pista dice: «${clue}»`,
     kidAsksMore: '¿Y algo más?',

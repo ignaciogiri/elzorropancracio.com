@@ -29,6 +29,7 @@ function provinceTexts(
     copy.scene.thanksTravel,
     copy.scene.tryElsewhere,
     d.notSeenHere,
+    d.notYetHere,
     d.noMoreHints,
     d.hintRegion(d.regionPhrases[p.region]),
     d.kidAsksWho,

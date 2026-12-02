@@ -56,7 +56,7 @@ export function Hero() {
         >
           <HangingText>{copy.hero.title}</HangingText>
         </h1>
-        <p data-hero-lede className="max-w-md text-xl leading-relaxed text-pretty text-white/90 [text-shadow:0_1px_12px_rgb(20_32_48/0.4)]">
+        <p data-hero-lede className="max-w-md text-xl leading-snug text-balance text-white/90 [text-shadow:0_1px_12px_rgb(20_32_48/0.4)]">
           {copy.hero.lede}
         </p>
         <div data-hero-form>

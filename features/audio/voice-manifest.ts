@@ -90,6 +90,7 @@ export function voiceManifest(
     const home = PROVINCES.find((p) => voiceFor('animal', { province: p.code }) === voice)
     const opener = home ? openerFor(home.code, d.animalOpeners) : (d.animalOpeners[0] ?? '')
     lines.push(line('animal', voice, 'wrong', d.notSeenHere))
+    lines.push(line('animal', voice, 'wrong', d.notYetHere))
     for (const text of new Set(allHintTexts())) lines.push(line('animal', voice, 'clue', text))
     for (const text of new Set([...allClues, ...allClues.map((clue) => `${opener} ${clue}`)])) {
       lines.push(line('animal', voice, 'clue', text))

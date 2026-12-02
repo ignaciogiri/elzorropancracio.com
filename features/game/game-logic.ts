@@ -178,6 +178,14 @@ export function nextOnRoute(state: GameState): ProvinceCode | null {
   return state.route[state.step + 1] ?? null
 }
 
+/**
+ * A province Pancracio will reach later on (beyond the next stop): landing
+ * there is early, not wrong. No error, no cross; he just isn't there yet.
+ */
+export function isAheadOnRoute(state: Pick<GameState, 'route' | 'step'>, code: ProvinceCode): boolean {
+  return state.route.indexOf(code) > state.step + 1
+}
+
 /** Where a wrong guess sends you back to. */
 export function lastRightProvince(state: GameState): ProvinceCode | null {
   return state.route[state.step] ?? null
@@ -272,7 +280,8 @@ export function land(
     }
   }
 
-  return { ...landed, phase: 'wrong', errors: state.errors + 1 }
+  // Off the trail. Too early on his route doesn't count as a mistake.
+  return { ...landed, phase: 'wrong', errors: isAheadOnRoute(state, code) ? state.errors : state.errors + 1 }
 }
 
 /** 3 stars with no mistakes, 2 with up to 2, otherwise 1. */

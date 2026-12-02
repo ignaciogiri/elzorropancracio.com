@@ -19,6 +19,7 @@ import { gsap, useGSAP } from '@/lib/gsap'
 
 import { CARD_ON_DECK, STAND_ON_DECK, useDeckTop } from '../hooks/use-deck-top'
 import { useIris } from '../hooks/use-iris'
+import { useDialogueKeys } from '../hooks/use-dialogue-keys'
 import { useLineReveal } from '../hooks/use-line-reveal'
 import { useSceneDialogue } from '../hooks/use-scene-dialogue'
 import {
@@ -147,16 +148,7 @@ export function AdventureScene() {
     else dialogue.advance()
   }, [dialogue, revealed])
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== ' ' && event.key !== 'Enter') return
-      if (event.target instanceof HTMLButtonElement) return
-      event.preventDefault()
-      next()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [next])
+  useDialogueKeys(next)
 
   // Iris in on arrival; iris out before leaving. The world may pause while
   // the scene covers it.

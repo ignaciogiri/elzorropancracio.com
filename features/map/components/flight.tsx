@@ -35,6 +35,9 @@ import { paperPlaneGeometry, paperPlaneInk, paperPlaneMaterial, inkMaterial as p
 const planeGeometry = paperPlaneGeometry()
 const planeInk = paperPlaneInk()
 const planeMaterial = paperPlaneMaterial()
+// The route ink skips the depth test (it lies on top of the board), so the
+// plane joins the transparent pass and is drawn after it, never under it.
+planeMaterial.transparent = true
 
 /** Soft round shadow, painted once to a small canvas. */
 function contactShadowTexture(): CanvasTexture | null {
@@ -212,11 +215,11 @@ function FlightPath({ from, to }: { from: ProvinceCode | null; to: ProvinceCode 
   return (
     <group>
       <mesh geometry={route.geometry} material={route.material} renderOrder={2} />
-      <mesh ref={shadow} geometry={shadowGeometry} material={shadowMaterial} renderOrder={1} />
+      <mesh ref={shadow} geometry={shadowGeometry} material={shadowMaterial} renderOrder={3} />
       {touchedDown && <Stamp code={to} animate />}
       <group ref={plane}>
-        <mesh geometry={planeGeometry} material={planeMaterial} />
-        <lineSegments geometry={planeInk} material={planeInkMaterial} />
+        <mesh geometry={planeGeometry} material={planeMaterial} renderOrder={5} />
+        <lineSegments geometry={planeInk} material={planeInkMaterial} renderOrder={6} />
       </group>
     </group>
   )
