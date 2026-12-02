@@ -56,7 +56,9 @@ export function cruiseAltitude(distance: number): number {
 }
 
 /** How far a leg bows sideways, as a share of its length (the widest point is 3/4 of this). */
-export const FLIGHT_BOW = 0.3
+export const FLIGHT_BOW = 0.18
+/** The most a leg may bow, in world units, so long legs don't swing out over the sea. */
+export const FLIGHT_BOW_MAX = 0.32
 
 /**
  * A gentle, symmetric arc between two resting points: up to the cruise
@@ -71,7 +73,7 @@ export function flightCurve(start: Vector3, end: Vector3): CubicBezierCurve3 {
   // Right of travel, seen from above (north is -z).
   const side = new Vector3(-direction.z, 0, direction.x)
   const lift = new Vector3(0, cruiseAltitude(distance) * (4 / 3), 0)
-  const bow = side.multiplyScalar(distance * FLIGHT_BOW)
+  const bow = side.multiplyScalar(Math.min(distance * FLIGHT_BOW, FLIGHT_BOW_MAX))
   const c1 = start
     .clone()
     .addScaledVector(direction, distance * 0.25)

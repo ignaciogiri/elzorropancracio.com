@@ -16,7 +16,7 @@ import type { ProvinceCode } from '@/features/province/types/province'
 import { gsap } from '@/lib/gsap'
 
 import { legCurve, surfaceHeight } from '../flight-legs'
-import { provincePin } from '../map-geometry'
+import { BOARD_TOP, provincePin } from '../map-geometry'
 import { prefersReducedMotion } from '../map-runtime'
 import { NOISE_GLSL } from '../shaders/noise'
 
@@ -28,25 +28,15 @@ const INK = [0.5, 0.13, 0.07]
 
 /**
  * A ribbon lying on the map along the flight's ground track: the route as a
- * travel-map drawing. `aLen` carries the ground distance for dash spacing,
+ * travel-map drawing. `aLen` carries the ground distance for the pen texture and tapers,
  * `aS` the curve parameter for the reveal.
  */
 export function inkRibbonGeometry(curve: CubicBezierCurve3): BufferGeometry {
   const points = curve.getSpacedPoints(SAMPLES)
-  const heights = points.map((p) => surfaceHeight(p.x, p.z))
-  // Soften the step where the route crosses the coast.
-  const smooth = heights.map((_, i) => {
-    let sum = 0
-    let count = 0
-    for (let k = -3; k <= 3; k++) {
-      const value = heights[i + k]
-      if (value === undefined) continue
-      sum += value
-      count++
-    }
-    return sum / count
-  })
-
+  // One flat sheet at the board's height, like ink printed on the map: no
+  // jog where it crosses the coast. It's drawn on top (see inkMaterial), so a
+  // lifted province can't hide it either.
+  const y = BOARD_TOP + INK_LIFT
   const positions: number[] = []
   const params: number[] = []
   const lengths: number[] = []
@@ -62,7 +52,6 @@ export function inkRibbonGeometry(curve: CubicBezierCurve3): BufferGeometry {
     const len = Math.hypot(dx, dz) || 1
     dx /= len
     dz /= len
-    const y = (smooth[i] ?? 0) + INK_LIFT
     for (const side of [-1, 1]) {
       positions.push(point.x - dz * HALF_WIDTH * side, y, point.z + dx * HALF_WIDTH * side)
       params.push(i / SAMPLES)
@@ -99,8 +88,9 @@ const vertexShader = /* glsl */ `
   }
 `
 
-// A travel-map route: round dots of warm brown-red ink, each pooling a little
-// darker at its edge, popping in as the pen reaches them.
+// A travel-map route: one continuous pen line of warm brown-red ink, a
+// little uneven in width, rough at the edge and pooling darker there,
+// tapered where it starts and ends, drawn in behind the plane.
 const fragmentShader = /* glsl */ `
   uniform float uReveal;
   uniform float uTotal;
@@ -112,22 +102,19 @@ const fragmentShader = /* glsl */ `
   varying float vSide;
   ${NOISE_GLSL}
   void main() {
-    float period = uHalfWidth * 3.3;
-    float index = floor(vLen / period);
-    float centerLen = (index + 0.5) * period;
-    // The curve parameter at this dot's centre.
-    float centerS = vS + (centerLen - vLen) / max(uTotal, 0.0001);
-    if (centerS > uReveal) discard;
-    float grow = smoothstep(0.0, 1.2 * period / max(uTotal, 0.0001), uReveal - centerS);
-    float jitter = 0.9 + 0.14 * hash12(vec2(index, 7.0));
-    float r = uHalfWidth * 0.8 * jitter * mix(0.3, 1.0, grow);
-    vec2 offset = vec2(vLen - centerLen, vSide * uHalfWidth);
-    float d = length(offset) + (valueNoise(offset * 220.0) - 0.5) * 0.002;
-    float alpha = 1.0 - smoothstep(r - 0.0025, r + 0.0012, d);
+    if (vS > uReveal) discard;
+    // The pen's pressure: the width wanders slowly along the line.
+    float pressure = 0.72 + 0.14 * (valueNoise(vec2(vLen * 7.0, 3.1)) - 0.5) * 2.0;
+    // Thin at both ends, and at the pen's tip while it's still drawing.
+    float ends = smoothstep(0.0, 0.12, vLen) * smoothstep(0.0, 0.12, uTotal - vLen);
+    float tip = smoothstep(0.0, 0.1, (uReveal - vS) * uTotal);
+    float w = uHalfWidth * pressure * mix(0.35, 1.0, min(ends, tip));
+    float d = abs(vSide) * uHalfWidth + (valueNoise(vec2(vLen * 140.0, vSide * 2.0)) - 0.5) * 0.0025;
+    float alpha = 1.0 - smoothstep(w - 0.002, w + 0.001, d);
     if (alpha < 0.01) discard;
-    float rim = smoothstep(r * 0.5, r, d);
-    vec3 ink = mix(uInk, uInk * 0.7, rim * 0.55);
-    ink *= 0.94 + 0.08 * valueNoise(offset * 600.0 + index);
+    float rim = smoothstep(w * 0.35, w, d);
+    vec3 ink = mix(uInk, uInk * 0.7, rim * 0.5);
+    ink *= 0.94 + 0.08 * valueNoise(vec2(vLen * 300.0, vSide * 40.0));
     gl_FragColor = vec4(ink, alpha * uOpacity);
     #include <colorspace_fragment>
   }
@@ -138,10 +125,10 @@ export function inkMaterial(opacity: number, total: number): ShaderMaterial {
     vertexShader,
     fragmentShader,
     transparent: true,
+    // Always on top of the board, like ink on a printed map.
+    depthTest: false,
     depthWrite: false,
     side: DoubleSide,
-    polygonOffset: true,
-    polygonOffsetFactor: -2,
     uniforms: {
       uReveal: { value: 0 },
       uTotal: { value: total },
@@ -173,7 +160,7 @@ export function RouteHistory() {
 function TraceLeg({ from, to }: { from: ProvinceCode | null; to: ProvinceCode }) {
   const { geometry, material } = useMemo(() => {
     const g = inkRibbonGeometry(legCurve(from, to))
-    const m = inkMaterial(0.38, Number(g.userData.length) || 1)
+    const m = inkMaterial(0.55, Number(g.userData.length) || 1)
     const reveal = m.uniforms.uReveal
     if (reveal) reveal.value = 1
     return { geometry: g, material: m }

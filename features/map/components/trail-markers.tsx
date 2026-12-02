@@ -58,8 +58,9 @@ const markFragment = /* glsl */ `
 
 /**
  * Every province you've landed on, marked on the map: a green tick where the
- * trail was right, a red cross where Pancracio hadn't been. A soft pulse
- * shows where you are.
+ * trail was right, a red cross where Pancracio hadn't been, nothing yet where
+ * he's still to go (landing there early isn't wrong). A soft pulse shows
+ * where you are.
  */
 export function TrailMarkers() {
   const route = useGame((s) => s.route)
@@ -70,14 +71,18 @@ export function TrailMarkers() {
 
   if (phase === 'idle') return null
   const right = new Set(route.slice(0, step + 1))
+  // Further along his route: no verdict yet (no tick, no cross).
+  const ahead = new Set(route.slice(step + 2))
   // A stop joins the trail on landing, so every one here has its verdict.
   const visited = [...new Set(trail)]
 
   return (
     <group>
-      {visited.map((code) => (
-        <VisitMark key={code} code={code} right={right.has(code)} />
-      ))}
+      {visited
+        .filter((code) => !ahead.has(code))
+        .map((code) => (
+          <VisitMark key={code} code={code} right={right.has(code)} />
+        ))}
       {location !== null && <HerePulse code={location} />}
     </group>
   )
@@ -91,10 +96,10 @@ function VisitMark({ code, right }: { code: ProvinceCode; right: boolean }) {
         vertexShader: markVertex,
         fragmentShader: markFragment,
         transparent: true,
+        // On top of the board, so a lifted (hovered) province can't hide it.
+        depthTest: false,
         depthWrite: false,
         side: DoubleSide,
-        polygonOffset: true,
-        polygonOffsetFactor: -3,
         uniforms: {
           uInk: { value: right ? RIGHT_INK : WRONG_INK },
           uRight: { value: right ? 1 : 0 },
