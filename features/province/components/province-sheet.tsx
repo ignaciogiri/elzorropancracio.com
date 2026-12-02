@@ -1,0 +1,222 @@
+'use client'
+
+import { XIcon } from '@phosphor-icons/react'
+import { useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
+
+import { Button } from '@/components/ui/button'
+import { creditsFor } from '@/features/province/province-credits'
+import { galleryFor } from '@/features/province/province-gallery'
+import { provinceVideo } from '@/features/province/province-videos'
+import { animalPhoto, getProvince, provincePhoto } from '@/features/province/province-data'
+import { areaRank } from '@/features/province/province-stats'
+import type { ProvinceCode } from '@/features/province/types/province'
+import { animalFactText, localTalk } from '@/features/scene/scene-lines'
+import { copy } from '@/lib/copy/es-ar'
+import { gsap, useGSAP } from '@/lib/gsap'
+
+import { ProvinceFacts } from './province-facts'
+import { ProvinceOutline } from './province-outline'
+
+export interface SheetVideo {
+  src: string
+  poster: string
+  credit: { title: string; author: string; license: string; licenseUrl?: string; sourceUrl: string }
+}
+
+/**
+ * An atlas page for a province, in the manner of an editorial travel
+ * feature: moving picture on the left; name, locator outline, data and a
+ * short text on the right. Rendered over everything; Escape or "Volver"
+ * closes it.
+ */
+export function ProvinceSheet({
+  code,
+  video: videoOverride,
+  onClose,
+}: {
+  code: ProvinceCode
+  video?: SheetVideo | null
+  onClose: () => void
+}) {
+  const root = useRef<HTMLDivElement>(null)
+  const closeButton = useRef<HTMLButtonElement>(null)
+  const province = getProvince(code)
+  const talk = localTalk(code)
+  const credits = creditsFor(code)
+  const gallery = galleryFor(code)
+  const video = videoOverride ?? provinceVideo(code)
+
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null
+    closeButton.current?.focus()
+    // Capture phase: the scene's own key handlers must not see these keys.
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Tab') return
+      event.stopImmediatePropagation()
+      if (event.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey, true)
+    const tween = gsap.fromTo(
+      root.current,
+      { opacity: 0, y: 24 },
+      { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out' }
+    )
+    return () => {
+      window.removeEventListener('keydown', onKey, true)
+      tween.kill()
+      previous?.focus?.()
+    }
+  }, [onClose])
+
+  // Pictures grow as they scroll into view (the sheet is its own scroller).
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia()
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        for (const frame of gsap.utils.toArray<HTMLElement>('[data-grow]')) {
+          const media = frame.firstElementChild
+          gsap.fromTo(
+            frame,
+            { scale: 0.8, borderRadius: 28 },
+            {
+              scale: 1,
+              borderRadius: 0,
+              ease: 'none',
+              scrollTrigger: { trigger: frame, scroller: root.current, start: 'top bottom', end: 'top 30%', scrub: true },
+            }
+          )
+          if (media) {
+            gsap.fromTo(
+              media,
+              { scale: 1.18 },
+              {
+                scale: 1,
+                ease: 'none',
+                scrollTrigger: { trigger: frame, scroller: root.current, start: 'top bottom', end: 'bottom top', scrub: true },
+              }
+            )
+          }
+        }
+      })
+    },
+    { scope: root, dependencies: [code] }
+  )
+
+
+  return createPortal(
+    <div
+      ref={root}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="province-sheet-title"
+      data-lenis-prevent
+      className="fixed inset-0 z-50 overflow-y-auto bg-background text-foreground"
+      onClick={(event) => event.stopPropagation()}
+    >
+      <Button
+        ref={closeButton}
+        variant="outline"
+        size="sm"
+        className="fixed top-5 right-5 z-10"
+        onClick={onClose}
+      >
+        <XIcon weight="bold" data-icon="inline-start" />
+        {copy.sheet.close}
+      </Button>
+
+      <div className="mx-auto grid max-w-[1600px] gap-8 p-5 sm:p-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-14">
+        {/* Pictures: the clip (or the painting's photo), then the animal. */}
+        <div className="grid content-start gap-4">
+          <div data-grow className="aspect-[4/3] origin-top overflow-hidden bg-muted">
+            {video ? (
+              <video
+                className="size-full object-cover"
+                src={video.src}
+                poster={video.poster}
+                autoPlay
+                muted
+                loop
+                playsInline
+              />
+            ) : (
+              // biome-ignore lint/performance/noImgElement: remote media, art-directed crop
+              <img className="size-full object-cover" src={provincePhoto(code)} alt={province.caption} />
+            )}
+          </div>
+          <div data-grow className="aspect-[4/3] origin-top overflow-hidden bg-muted">
+            {/* biome-ignore lint/performance/noImgElement: remote media, art-directed crop */}
+            <img className="size-full object-cover" src={animalPhoto(code)} alt={province.animal} loading="lazy" />
+          </div>
+          {/* More of the province: landmark, capital, nature, culture. */}
+          {gallery.map((photo) => (
+            <figure key={photo.n} className="grid gap-2">
+              <div data-grow className="aspect-[4/3] origin-top overflow-hidden bg-muted">
+                {/* biome-ignore lint/performance/noImgElement: remote media, art-directed crop */}
+                <img className="size-full object-cover" src={photo.src} alt={photo.caption} loading="lazy" />
+              </div>
+              <figcaption className="type-meta text-muted-foreground">{photo.caption}</figcaption>
+            </figure>
+          ))}
+        </div>
+
+        {/* The page: name, locator, data, text. */}
+        <article className="grid content-start gap-10 lg:sticky lg:top-8 lg:self-start lg:pt-2">
+          <header className="flex items-start justify-between gap-6 pr-24 sm:pr-28">
+            <h2
+              id="province-sheet-title"
+              className="type-place text-[clamp(56px,7.4vw,124px)]"
+            >
+              {province.name}
+            </h2>
+            <ProvinceOutline code={code} className="mt-2 h-auto w-[clamp(72px,9vw,132px)] shrink-0 text-foreground" />
+          </header>
+
+          <ProvinceFacts code={code} />
+
+          <div className="grid max-w-[38rem] gap-0 text-[17px] leading-[1.6] text-pretty [&>p+p]:indent-8">
+            <p className="indent-8">
+              {talk.map((t) => (
+                <span key={t.ask}>
+                  <em className="font-medium">{t.ask}</em> {t.answer}{' '}
+                </span>
+              ))}
+              {copy.sheet.sizeRank(areaRank(code))}
+            </p>
+          </div>
+
+          <figure className="grid max-w-[38rem] gap-1 border-t border-foreground/20 pt-4">
+            <figcaption className="type-label">
+              {copy.sheet.animal}: {province.animal}
+            </figcaption>
+            <blockquote className="type-dialogue my-2 text-[22px]">«{animalFactText(code)}»</blockquote>
+            <p className="type-meta text-muted-foreground">
+              {copy.sheet.censusSource}{' '}
+              {[
+                ...(video ? [{ ...video.credit, kind: 'video' }] : []),
+                ...credits.map((c) => ({ ...c, kind: c.kind })),
+                ...gallery.map((c) => ({ ...c, kind: `gallery-${c.n}` })),
+              ].map((c) => (
+                <span key={`${c.kind}-${c.sourceUrl}`}>
+                  <a href={c.sourceUrl} target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">
+                    {c.title}
+                  </a>
+                  , {c.author} (
+                  {'licenseUrl' in c && c.licenseUrl ? (
+                    <a href={c.licenseUrl} target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">
+                      {c.license}
+                    </a>
+                  ) : (
+                    c.license
+                  )}
+                  ).{' '}
+                </span>
+              ))}
+            </p>
+          </figure>
+        </article>
+      </div>
+    </div>,
+    document.body
+  )
+}

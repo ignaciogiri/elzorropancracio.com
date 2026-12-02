@@ -1,0 +1,6 @@
+minimumReleaseAgeExclude:
+  - '@playwright/test@1.65.2'
+  - lenis@2.0.0-dev.8
+  - lucide-react@1.85.0
+  - playwright-core@1.65.2
+  - playwright@1.65.2

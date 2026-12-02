@@ -1,0 +1,51 @@
+@layer components {
+  /* Classic adventure speech: chunky coloured text with a thick dark outline. */
+  .scene-speech {
+    --speech-ink: #24110a;
+    font-family: var(--font-sans);
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: 0.005em;
+    text-wrap: balance;
+    text-shadow:
+      2px 0 0 var(--speech-ink), -2px 0 0 var(--speech-ink),
+      0 2px 0 var(--speech-ink), 0 -2px 0 var(--speech-ink),
+      2px 2px 0 var(--speech-ink), -2px -2px 0 var(--speech-ink),
+      2px -2px 0 var(--speech-ink), -2px 2px 0 var(--speech-ink),
+      3px 3px 0 var(--speech-ink), 0 5px 10px rgb(0 0 0 / 0.45);
+  }
+
+
+  /* The iris: a black sheet with a circular hole whose radius is --iris. */
+  .scene-iris {
+    position: fixed;
+    inset: 0;
+    background: #120905;
+    pointer-events: none;
+    mask: radial-gradient(
+      circle at var(--iris-x, 50%) var(--iris-y, 55%),
+      transparent var(--iris, 0px),
+      #000 calc(var(--iris, 0px) + 1.5px)
+    );
+  }
+
+  @keyframes scene-hop {
+    0%, 100% { transform: translateY(0) scaleY(1); }
+    12% { transform: translateY(0) scaleY(0.92) scaleX(1.05); }
+    30% { transform: translateY(-9%) scaleY(1.06) scaleX(0.96); }
+    48% { transform: translateY(0) scaleY(0.94) scaleX(1.04); }
+    60% { transform: translateY(0) scaleY(1); }
+  }
+
+  .scene-hop {
+    transform-origin: 50% 100%;
+    animation: scene-hop 1.1s cubic-bezier(0.3, 0.7, 0.4, 1) infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .scene-hop {
+      animation: none;
+    }
+  }
+
+}

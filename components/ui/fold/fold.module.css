@@ -1,0 +1,50 @@
+@layer components {
+  .fold {
+    &:not(.isDisabled) {
+      position: relative;
+
+      &.isOverlay .overlay {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background-color: var(--fold-overlay, oklch(0.25 0.05 60));
+        opacity: 0;
+      }
+
+      .sticky {
+        min-height: 100svh;
+        position: sticky;
+      }
+
+      &.isBottom {
+        margin-bottom: -100svh;
+
+        &::before {
+          content: '';
+          display: block;
+          min-height: 100svh;
+          visibility: hidden;
+        }
+
+        .sticky {
+          bottom: 0;
+        }
+      }
+
+      &.isTop {
+        margin-top: -100svh;
+
+        &::after {
+          content: '';
+          display: block;
+          min-height: 100svh;
+          visibility: hidden;
+        }
+
+        .sticky {
+          top: 0;
+        }
+      }
+    }
+  }
+}

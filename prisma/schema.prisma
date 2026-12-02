@@ -1,0 +1,24 @@
+// Clues the animals give. The 2011 schema keyed them by (code, order) and
+// planned several per province, picked at random ("change when there is more
+// than one clue, to make it random"). This is that.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Clue {
+  id           String   @id @default(cuid())
+  /// 1–24, see features/province/province-data.ts
+  provinceCode Int      @map("province_code") @db.SmallInt
+  text         String   @db.VarChar(200)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([provinceCode])
+  @@map("clues")
+}
+
