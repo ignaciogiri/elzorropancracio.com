@@ -1,6 +1,6 @@
 'use client'
 
-import { BookOpenTextIcon, MapTrifoldIcon } from '@phosphor-icons/react'
+import { ArrowLeftIcon, BookOpenTextIcon } from '@phosphor-icons/react'
 import { cn } from 'cn'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
@@ -327,6 +327,24 @@ export function AdventureScene() {
         </h1>
         {/* Quiet text links where a caption would sit, not a row of buttons. */}
         <nav className="pointer-events-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] font-medium sm:text-[15px] text-white/85 [text-shadow:0_1px_10px_rgb(0_0_0/0.7)]">
+          {/* Back to the map first, then the province's atlas page. */}
+          {!won && (
+            <>
+              <button
+                type="button"
+                className="group/link inline-flex cursor-pointer items-center gap-1.5 outline-none hover:text-white focus-visible:text-white"
+                onClick={(event) => {
+                  event.stopPropagation()
+                  audio.playSfx('click')
+                  leave(() => state.openPicker())
+                }}
+              >
+                <ArrowLeftIcon weight="bold" className="-mr-0.5 size-4 translate-y-px" aria-hidden />
+                <span className="underline-offset-4 group-hover/link:underline group-focus-visible/link:underline">{copy.scene.backToMap}</span>
+              </button>
+              <span aria-hidden className="text-white/40">·</span>
+            </>
+          )}
           <button
             type="button"
             className="group/link inline-flex cursor-pointer items-center gap-1.5 outline-none hover:text-white focus-visible:text-white"
@@ -339,23 +357,6 @@ export function AdventureScene() {
             <BookOpenTextIcon weight="bold" className="size-4" aria-hidden />
             <span className="underline-offset-4 group-hover/link:underline group-focus-visible/link:underline">{copy.sheet.open}</span>
           </button>
-          {!won && (
-            <>
-              <span aria-hidden className="text-white/40">·</span>
-              <button
-                type="button"
-                className="group/link inline-flex cursor-pointer items-center gap-1.5 outline-none hover:text-white focus-visible:text-white"
-                onClick={(event) => {
-                  event.stopPropagation()
-                  audio.playSfx('click')
-                  leave(() => state.openPicker())
-                }}
-              >
-                <MapTrifoldIcon weight="bold" className="size-4" aria-hidden />
-                <span className="underline-offset-4 group-hover/link:underline group-focus-visible/link:underline">{copy.scene.backToMap}</span>
-              </button>
-            </>
-          )}
         </nav>
       </header>
 

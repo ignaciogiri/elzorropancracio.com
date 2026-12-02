@@ -441,7 +441,7 @@ export const copy = {
   },
   scene: {
     clickToContinue: 'Hacé clic para seguir',
-    backToMap: 'Ver el mapa',
+    backToMap: 'Volver al mapa',
     continueKey: 'Espacio',
     landmark: 'Lo que ves',
     choicesLabel: '¿Qué le decís?',
