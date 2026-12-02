@@ -60,7 +60,9 @@ export function ProvinceSheet({
     const tween = gsap.fromTo(
       root.current,
       { opacity: 0, y: 24 },
-      { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out' }
+      // clearProps: a leftover transform would make the fixed back button
+      // scroll with the page instead of staying put.
+      { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out', clearProps: 'transform' }
     )
     return () => {
       window.removeEventListener('keydown', onKey, true)
@@ -78,7 +80,7 @@ export function ProvinceSheet({
           const media = frame.firstElementChild
           gsap.fromTo(
             frame,
-            { scale: 0.8, borderRadius: 28 },
+            { scale: 0.72, borderRadius: 28 },
             {
               scale: 1,
               borderRadius: 0,
@@ -87,11 +89,12 @@ export function ProvinceSheet({
             }
           )
           if (media) {
+            // Push in as it scrolls (zooming out read as the picture shrinking).
             gsap.fromTo(
               media,
-              { scale: 1.18 },
+              { scale: 1 },
               {
-                scale: 1,
+                scale: 1.14,
                 ease: 'none',
                 scrollTrigger: { trigger: frame, scroller: root.current, start: 'top bottom', end: 'bottom top', scrub: true },
               }

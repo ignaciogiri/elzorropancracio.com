@@ -35,7 +35,7 @@ export function PanelShell({
       aria-label={label}
       className={cn(
         'paper pointer-events-auto fixed inset-x-3 bottom-3 z-20 grid max-h-[60dvh] grid-cols-[minmax(0,1fr)] gap-4 overflow-x-hidden overflow-y-auto rounded-3xl p-4 sm:p-5',
-        'md:inset-x-auto md:top-24 md:right-5 md:bottom-auto md:max-h-[calc(100dvh-7.5rem)] md:w-[420px] md:content-start',
+        'md:inset-x-auto md:top-24 md:right-5 md:bottom-auto md:max-h-[calc(100dvh-7.5rem)] md:w-[460px] md:content-start',
         className
       )}
     >
