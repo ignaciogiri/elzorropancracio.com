@@ -55,18 +55,20 @@ function provinceGeometry(code: ProvinceCode): ExtrudeGeometry {
 const CABA: ProvinceCode = 1
 /** True to scale, the city is a few pixels wide; this makes it a playable tile. */
 const CABA_SCALE = 4.5
-/** A little taller than its neighbours, so it sits on top of Buenos Aires instead of z-fighting it. */
-const CABA_HEIGHT = 1.25
 
-/** Scales the city's slab around its own centre (in the shape plane; z is height). */
+/**
+ * Scales the city's slab in the shape plane (z is height, left alone),
+ * anchored on its east edge: the city sits on the Río de la Plata, so it
+ * grows inland over Buenos Aires instead of out over the water.
+ */
 function enlargeCaba(geometry: ExtrudeGeometry) {
   geometry.computeBoundingBox()
   const box = geometry.boundingBox
   if (!box) return
-  const cx = (box.min.x + box.max.x) / 2
+  const cx = box.max.x
   const cy = (box.min.y + box.max.y) / 2
   geometry.translate(-cx, -cy, 0)
-  geometry.scale(CABA_SCALE, CABA_SCALE, CABA_HEIGHT)
+  geometry.scale(CABA_SCALE, CABA_SCALE, 1)
   geometry.translate(cx, cy, 0)
 }
 
@@ -159,7 +161,17 @@ function ProvinceSlab({
   const lift = useRef<Group>(null)
   const geometry = provinceGeometry(code)
   const { material, uniforms } = useMemo(
-    () => createLandMaterial(provinceColor(code), code * 0.137),
+    () => {
+      const land = createLandMaterial(provinceColor(code), code * 0.137)
+      // The enlarged city overlaps Buenos Aires at the same height: a depth
+      // offset draws it on top, flush, instead of z-fighting it.
+      if (code === CABA) {
+        land.material.polygonOffset = true
+        land.material.polygonOffsetFactor = -1
+        land.material.polygonOffsetUnits = -4
+      }
+      return land
+    },
     [code]
   )
   const velocity = useRef(0)
