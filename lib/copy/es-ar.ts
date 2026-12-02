@@ -555,7 +555,7 @@ export const copy = {
     creditsBefore: 'Creado en 2011 por ',
     creditsAnd: ' y ',
     creditsAfter: ' como juego educativo para aprender las provincias argentinas.',
-    creditsRebuilt: 'Reconstruido con Claude Code en unas pocas horas, en 2026.',
+    creditsRebuilt: 'Reconstruido en diciembre de 2026 usando solo lenguaje natural y agentes de IA.',
     /** Each author's website (their name links to it) and social profiles. */
     authors: [
       {

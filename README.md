@@ -121,7 +121,7 @@ Antes del build, `vercel pull --yes --environment=production` baja las variables
 
 ## Créditos
 
-- **Juego**: creado en 2011 por [Ignacio Giri](https://ignaciogiri.com) y [Juan Marquez](https://juansemarquez.com/) como juego educativo para aprender las provincias argentinas. Reconstruido con Claude Code en 2026.
+- **Juego**: creado en 2011 por [Ignacio Giri](https://ignaciogiri.com) y [Juan Marquez](https://juansemarquez.com/) como juego educativo para aprender las provincias argentinas. Reconstruido en diciembre de 2026 usando solo lenguaje natural y agentes de IA.
 - **Fotos**: Wikimedia Commons, cada una con su autor y licencia en [`/creditos`](https://elzorropancracio.vercel.app/creditos) (`features/province/province-credits.ts`).
 - **Música de las provincias** (también en `/creditos`, guardada en `music_tracks.credit`):
   - Colección *Cajita de Música Argentina*, Ministerio de Educación de la Nación (educ.ar), coordinada por Juan Falú, CC BY-NC-SA: huayno, cuecas, zamba, vidala, chacareras, tonada, milonga y huella, con sus autores.
