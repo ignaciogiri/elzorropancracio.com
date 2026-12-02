@@ -214,13 +214,29 @@ export function FoxPeek() {
       <div ref={speech} className="pointer-events-none absolute inset-0 z-10 origin-bottom-right">
         <p
           ref={bubble}
-          className="type-heading absolute right-[76%] bottom-[83.5%] origin-bottom-right rounded-2xl rounded-br-sm bg-[#f1e6c8] px-4 py-2 text-xl whitespace-nowrap min-[1400px]:px-5 min-[1400px]:py-2.5 min-[1400px]:text-2xl text-[#1c1809] drop-shadow-[0_10px_14px_rgb(0_0_0/0.4)]"
+          className="type-heading absolute right-[76%] bottom-[83.5%] origin-bottom-right rounded-[1.75rem] border-[2.5px] border-[#1c1809] bg-[#f6ecd2] px-5 pt-2.5 pb-2 text-xl whitespace-nowrap text-[#1c1809] drop-shadow-[0_8px_16px_rgb(0_0_0/0.3)] min-[1400px]:px-6 min-[1400px]:pt-3 min-[1400px]:pb-2.5 min-[1400px]:text-2xl"
         >
           {copy.hero.foxTaunt}
-          <span
+          {/*
+            The tail: a curved wedge off the underside, sweeping toward his
+            mouth. It overlaps the bubble's bottom border so the outline runs
+            unbroken from bubble to tail; only its two sides are inked.
+          */}
+          <svg
             aria-hidden
-            className="absolute top-full right-0 h-4 w-6 bg-[#f1e6c8] [clip-path:polygon(0_0,100%_0,100%_100%)]"
-          />
+            viewBox="0 0 40 30"
+            className="absolute top-[calc(100%-2.5px)] right-[14%] h-[30px] w-10 overflow-visible"
+          >
+            <path d="M0 0 C 10 10, 24 22, 40 28 C 30 18, 26 9, 24 0 Z" fill="#f6ecd2" />
+            <path
+              d="M0 0 C 10 10, 24 22, 40 28 C 30 18, 26 9, 24 0"
+              fill="none"
+              stroke="#1c1809"
+              strokeWidth="2.5"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            />
+          </svg>
         </p>
       </div>
 

@@ -71,21 +71,23 @@ export function ProvinceSheet({
     }
   }, [onClose])
 
-  // Pictures grow as they scroll into view (the sheet is its own scroller).
+  // Pictures open up as they scroll into view (the sheet is its own scroller).
   useGSAP(
     () => {
       const mm = gsap.matchMedia()
       mm.add('(prefers-reduced-motion: no-preference)', () => {
         for (const frame of gsap.utils.toArray<HTMLElement>('[data-grow]')) {
           const media = frame.firstElementChild
+          // Revealed from the left edge out to full width. A clip, not a scale:
+          // the picture keeps its place in the layout, so every photo shares
+          // one size and one left edge, and captions stay right under them.
           gsap.fromTo(
             frame,
-            { scale: 0.72, borderRadius: 28 },
+            { clipPath: 'inset(0% 30% 0% 0% round 6px)' },
             {
-              scale: 1,
-              borderRadius: 0,
+              clipPath: 'inset(0% 0% 0% 0% round 6px)',
               ease: 'none',
-              scrollTrigger: { trigger: frame, scroller: root.current, start: 'top bottom', end: 'top 30%', scrub: true },
+              scrollTrigger: { trigger: frame, scroller: root.current, start: 'top bottom', end: 'top 70%', scrub: true },
             }
           )
           if (media) {
@@ -129,9 +131,9 @@ export function ProvinceSheet({
       </Button>
 
       <div className="mx-auto grid max-w-[1600px] gap-8 p-5 sm:p-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-14">
-        {/* Pictures: the clip (or the painting's photo), then the animal. */}
-        <div className="grid content-start gap-4">
-          <div data-grow className="aspect-[4/3] origin-top overflow-hidden bg-muted">
+        {/* Pictures: the clip (or the painting's photo), then more of the province. */}
+        <div className="grid content-start gap-8">
+          <div data-grow className="aspect-[4/3] overflow-hidden rounded-md bg-muted">
             {video ? (
               <video
                 className="size-full object-cover"
@@ -147,18 +149,17 @@ export function ProvinceSheet({
               <img className="size-full object-cover" src={provincePhoto(code)} alt={province.caption} />
             )}
           </div>
-          <div data-grow className="aspect-[4/3] origin-top overflow-hidden bg-muted">
-            {/* biome-ignore lint/performance/noImgElement: remote media, art-directed crop */}
-            <img className="size-full object-cover" src={animalPhoto(code)} alt={province.animal} loading="lazy" />
-          </div>
           {/* More of the province: landmark, capital, nature, culture. */}
-          {gallery.map((photo) => (
-            <figure key={photo.n} className="grid gap-2">
-              <div data-grow className="aspect-[4/3] origin-top overflow-hidden bg-muted">
+          {gallery.map((photo, i) => (
+            <figure key={photo.n} className="grid gap-2.5">
+              <div data-grow className="aspect-[4/3] overflow-hidden rounded-md bg-muted">
                 {/* biome-ignore lint/performance/noImgElement: remote media, art-directed crop */}
                 <img className="size-full object-cover" src={photo.src} alt={photo.caption} loading="lazy" />
               </div>
-              <figcaption className="type-meta text-muted-foreground">{photo.caption}</figcaption>
+              <figcaption className="type-meta flex items-baseline gap-3 text-muted-foreground">
+                <span className="text-primary tabular-nums">{String(i + 2).padStart(2, '0')}</span>
+                {photo.caption}
+              </figcaption>
             </figure>
           ))}
         </div>
@@ -193,11 +194,21 @@ export function ProvinceSheet({
             </p>
           </div>
 
-          <figure className="grid max-w-[38rem] gap-1 border-t border-foreground/20 pt-4">
-            <figcaption className="type-label">
-              {copy.sheet.animal}: {province.animal}
-            </figcaption>
-            <blockquote className="type-dialogue my-2 text-[22px]">«{animalFactText(code)}»</blockquote>
+          {/* The local animal: a small portrait beside its own words. */}
+          <figure className="grid max-w-[38rem] grid-cols-[clamp(96px,10vw,150px)_minmax(0,1fr)] items-start gap-5 border-t border-foreground/20 pt-5">
+            <div className="aspect-square overflow-hidden rounded-xl bg-muted">
+              {/* biome-ignore lint/performance/noImgElement: remote media, art-directed crop */}
+              <img className="size-full object-cover" src={animalPhoto(code)} alt={province.animal} loading="lazy" />
+            </div>
+            <div className="grid gap-2">
+              <figcaption className="type-label">
+                {copy.sheet.animal}: {province.animal}
+              </figcaption>
+              <blockquote className="type-dialogue text-[clamp(18px,1.5vw,22px)] leading-snug">«{animalFactText(code)}»</blockquote>
+            </div>
+          </figure>
+
+          <div className="max-w-[38rem]">
             <p className="type-meta text-muted-foreground">
               {copy.sheet.censusSource}{' '}
               {[
@@ -221,7 +232,7 @@ export function ProvinceSheet({
                 </span>
               ))}
             </p>
-          </figure>
+          </div>
         </article>
       </div>
     </div>,
