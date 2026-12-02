@@ -6,6 +6,8 @@ import { use, useCallback, useEffect, useRef, useState } from 'react'
 
 import { audio, type MusicMood } from '@/features/audio/audio-engine'
 import { rehydrate as rehydrateAudioSettings } from '@/features/audio/hooks/use-audio-settings'
+import { type DialogueBook, setDialogueBook } from '@/features/dialogue/dialogue-book'
+import type { MusicTrackInfo } from '@/features/music/music-library'
 import type { ClueBook } from '@/features/clue/types/clue'
 import { AdventureScene } from '@/features/scene/components/adventure-scene'
 
@@ -41,8 +43,20 @@ function moodFor(phase: Phase, pickerOpen: boolean): MusicMood {
 }
 
 /** Owns the persistent 3D world and the in-game UI layered over it. */
-export function GameRoot({ clues }: { clues: Promise<ClueBook> }) {
+export function GameRoot({
+  clues,
+  dialogue,
+  music,
+}: {
+  clues: Promise<ClueBook>
+  dialogue: Promise<DialogueBook>
+  music: Promise<MusicTrackInfo[]>
+}) {
   const clueBook = use(clues)
+  // What the animals say, as edited in the admin. Set before the scenes render.
+  setDialogueBook(use(dialogue))
+  const musicLibrary = use(music)
+  const location = useGame((s) => s.location)
   const phase = useGame((s) => s.phase)
   const pickerOpen = useGame((s) => s.pickerOpen)
   const trailLength = useGame((s) => s.trail.length)
@@ -81,7 +95,13 @@ export function GameRoot({ clues }: { clues: Promise<ClueBook> }) {
 
   useEffect(() => {
     audio.setMusicMood(moodFor(phase, pickerOpen))
-  }, [phase, pickerOpen])
+    // In a province's scene, its own songs; everywhere else, the general ones.
+    const inScene = (phase === 'clue' || phase === 'wrong' || phase === 'won') && !pickerOpen && location !== null
+    audio.setMusicPlace(inScene ? location : 'general')
+  }, [phase, pickerOpen, location])
+
+  // The songs from Admin → Música.
+  useEffect(() => audio.setMusicLibrary(musicLibrary), [musicLibrary])
 
   useEffect(() => {
     const before = previousPhase.current

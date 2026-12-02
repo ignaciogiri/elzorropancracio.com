@@ -80,8 +80,9 @@ export function createGraph(): AudioGraph | null {
   music.gain.value = MUSIC_LEVEL
   musicMood.connect(music)
   music.connect(compressor)
+  // The music is a finished, mixed track: no added room.
   const musicSend = ctx.createGain()
-  musicSend.gain.value = 0.22
+  musicSend.gain.value = 0
   music.connect(musicSend).connect(reverb)
 
   const sfx = ctx.createGain()

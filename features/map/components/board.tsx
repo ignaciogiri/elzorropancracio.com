@@ -4,7 +4,6 @@ import { Html } from '@react-three/drei'
 import { type ThreeEvent, useFrame } from '@react-three/fiber'
 import { type RefObject, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  CylinderGeometry,
   ExtrudeGeometry,
   type Group,
   MathUtils,
@@ -46,30 +45,9 @@ function provinceGeometry(code: ProvinceCode): ExtrudeGeometry {
     bevelSegments: 1,
     curveSegments: 1,
   })
-  if (code === CABA) enlargeCaba(geometry)
   geometry.computeVertexNormals()
   geometryCache.set(code, geometry)
   return geometry
-}
-
-const CABA: ProvinceCode = 1
-/** True to scale, the city is a few pixels wide; this makes it a playable tile. */
-const CABA_SCALE = 4.5
-
-/**
- * Scales the city's slab in the shape plane (z is height, left alone),
- * anchored on its east edge: the city sits on the Río de la Plata, so it
- * grows inland over Buenos Aires instead of out over the water.
- */
-function enlargeCaba(geometry: ExtrudeGeometry) {
-  geometry.computeBoundingBox()
-  const box = geometry.boundingBox
-  if (!box) return
-  const cx = box.max.x
-  const cy = (box.min.y + box.max.y) / 2
-  geometry.translate(-cx, -cy, 0)
-  geometry.scale(CABA_SCALE, CABA_SCALE, 1)
-  geometry.translate(cx, cy, 0)
 }
 
 const LIFT_HOVER = 0.045
@@ -136,7 +114,6 @@ export function Board({
         }
         highlight={phase === 'briefing'}
       />
-      <CabaHitTarget />
     </group>
   )
 }
@@ -161,17 +138,7 @@ function ProvinceSlab({
   const lift = useRef<Group>(null)
   const geometry = provinceGeometry(code)
   const { material, uniforms } = useMemo(
-    () => {
-      const land = createLandMaterial(provinceColor(code), code * 0.137)
-      // The enlarged city overlaps Buenos Aires at the same height: a depth
-      // offset draws it on top, flush, instead of z-fighting it.
-      if (code === CABA) {
-        land.material.polygonOffset = true
-        land.material.polygonOffsetFactor = -1
-        land.material.polygonOffsetUnits = -4
-      }
-      return land
-    },
+    () => createLandMaterial(provinceColor(code), code * 0.137),
     [code]
   )
   const velocity = useRef(0)
@@ -287,41 +254,5 @@ function BoardLabel({
         {getProvince(last.current).name}
       </span>
     </Html>
-  )
-}
-
-const cabaHitGeometry = new CylinderGeometry(0.13, 0.13, 0.2, 16)
-
-/** Ciudad de Buenos Aires is a few pixels wide: give it a finger-sized target. */
-function CabaHitTarget() {
-  const pickerOpen = useGame((s) => s.pickerOpen)
-  const location = useGame((s) => s.location)
-  const [x, z] = provincePin(1)
-  const pickable = pickerOpen && location !== 1
-
-  return (
-    <mesh
-      geometry={cabaHitGeometry}
-      position={[x, BOARD_TOP, z]}
-      visible={false}
-      onPointerOver={(event) => {
-        if (!pickable) return
-        event.stopPropagation()
-        if (useMap.getState().hovered !== 1) {
-          useMap.getState().setHovered(1)
-          audio.playSfx('hover')
-        }
-      }}
-      onPointerOut={(event) => {
-        event.stopPropagation()
-        if (useMap.getState().hovered === 1) useMap.getState().setHovered(null)
-      }}
-      onClick={(event) => {
-        if (!pickable) return
-        event.stopPropagation()
-        useGame.getState().select(1)
-        audio.playSfx('select')
-      }}
-    />
   )
 }

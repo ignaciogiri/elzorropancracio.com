@@ -1,10 +1,11 @@
 'use client'
 
-import { BookOpenTextIcon, CaretDownIcon, MapTrifoldIcon } from '@phosphor-icons/react'
+import { BookOpenTextIcon, MapTrifoldIcon } from '@phosphor-icons/react'
 import { cn } from 'cn'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { Confetti } from '@/components/effects/confetti'
+import { callUrl } from '@/features/audio/animal-calls'
 import { audio } from '@/features/audio/audio-engine'
 import { stopDialogue } from '@/features/game/game-dialogue'
 import { lastRightProvince, nextOnRoute } from '@/features/game/game-logic'
@@ -15,7 +16,9 @@ import { animalPhoto, getProvince, provincePhoto } from '@/features/province/pro
 import { copy } from '@/lib/copy/es-ar'
 import { gsap, useGSAP } from '@/lib/gsap'
 
+import { CARD_ON_DECK, STAND_ON_DECK, useDeckTop } from '../hooks/use-deck-top'
 import { useIris } from '../hooks/use-iris'
+import { useLineReveal } from '../hooks/use-line-reveal'
 import { useSceneDialogue } from '../hooks/use-scene-dialogue'
 import {
   clueTopic,
@@ -24,6 +27,7 @@ import {
   hintLadder,
   kidSays,
   moreDialogue,
+  topicChain,
   topicDialogue,
   whereDialogue,
   whoDialogue,
@@ -34,14 +38,11 @@ import { SceneBackdrop } from './scene-backdrop'
 import { SceneCharacter } from './scene-character'
 import { type SceneChoice, SceneChoices } from './scene-choices'
 import './scene.css'
-import { SPEECH_COLOR } from './speech-text'
-import { Typewriter } from '@/features/game/components/typewriter'
+import { DialogueDeck } from './dialogue-deck'
 import { speakerName } from '@/features/game/components/speaker-portrait'
 
 /** Stops whose opening exchange was already heard (e.g. before opening the map). */
 const heardStops = new Set<string>()
-
-const CHARS_PER_SECOND = 34
 
 /**
  * A province stop as a point-and-click adventure scene: painted backdrop, the
@@ -56,14 +57,20 @@ export function AdventureScene() {
 
   // What the current exchange is about. Every choice is said out loud by the
   // kid, word for word, then answered (or followed by leaving).
-  type Topic = 'stop' | 'repeat' | 'local' | 'who' | 'more' | 'topic' | 'where' | 'say'
-  const [topic, setTopic] = useState<Topic>('stop')
+  type Topic = 'arrive' | 'stop' | 'repeat' | 'local' | 'who' | 'more' | 'topic' | 'where' | 'say'
+  // You arrive and choose what to say; the first thing on the list is asking
+  // about Pancracio. Coming back to a stop you already asked at (from the map)
+  // picks up where you left off, and the ending plays by itself.
+  const resumed = heardStops.has(stopKey)
+  const [topic, setTopic] = useState<Topic>(phase === 'won' || resumed ? 'stop' : 'arrive')
   const [round, setRound] = useState(0)
   const [hintIndex, setHintIndex] = useState(0)
   const [saying, setSaying] = useState('')
   // Questions already asked at this stop drop off the list.
-  const [asked, setAsked] = useState<ReadonlySet<string>>(new Set())
+  const [asked, setAsked] = useState<ReadonlySet<string>>(() => new Set(resumed ? ['fox'] : []))
   const [localIndex, setLocalIndex] = useState(0)
+  // How far into the clue's topic the conversation went.
+  const [topicIndex, setTopicIndex] = useState(0)
   const afterSaying = useRef<(() => void) | null>(null)
 
   const upcoming = state.phase === 'clue' ? nextOnRoute(state) : null
@@ -85,12 +92,16 @@ export function AdventureScene() {
         return whoDialogue(location, avatar)
       case 'more':
         return moreDialogue(location, hints, hintIndex, avatar)
-      case 'topic':
-        return topicAbout ? topicDialogue(location, topicAbout, avatar) : []
+      case 'topic': {
+        const item = topicAbout ? topicChain(topicAbout)[topicIndex] : undefined
+        return item ? topicDialogue(location, item, avatar) : []
+      }
       case 'where':
         return upcoming ? whereDialogue(location, upcoming, avatar) : []
       case 'say':
         return [kidSays(saying, avatar)]
+      case 'arrive':
+        return []
       default:
         return stopDialogue(state)
     }
@@ -124,14 +135,10 @@ export function AdventureScene() {
   }, [dialogue.done, topic])
 
   // Typewriter state: a click first completes the line, then moves on.
-  const [revealed, setRevealed] = useState(false)
+  // The subtitle types along with the voice: it waits for the line to be
+  // heard, then keeps pace with it.
   const lineText = dialogue.line?.text ?? ''
-  useEffect(() => {
-    setRevealed(false)
-    if (!lineText) return
-    const id = setTimeout(() => setRevealed(true), (lineText.length / CHARS_PER_SECOND) * 1000 + 100)
-    return () => clearTimeout(id)
-  }, [lineText, dialogue.index])
+  const { revealed, setRevealed, charsPerSecond, waiting } = useLineReveal(lineText, dialogue.timing, dialogue.index)
 
   const next = useCallback(() => {
     if (dialogue.done) return
@@ -162,6 +169,14 @@ export function AdventureScene() {
     () => setCovered(true)
   )
   useEffect(() => () => setSceneCovering(false), [setSceneCovering])
+
+  // The animal greets you with its call as the scene opens (not at the end,
+  // when Pancracio takes the stage).
+  useEffect(() => {
+    if (!covered || !location || phase === 'won') return
+    const url = callUrl(location)
+    if (url) void audio.playCall(url)
+  }, [covered, location, phase])
   const leave = iris.closeThen
 
   // Location plate: slams in once the iris opens.
@@ -176,6 +191,11 @@ export function AdventureScene() {
     },
     { dependencies: [stopKey] }
   )
+
+  // Phones: the characters stand on top of whatever the dialogue shows.
+  const sceneRoot = useRef<HTMLDivElement>(null)
+  const deckSlot = useRef<HTMLDivElement>(null)
+  useDeckTop(sceneRoot, deckSlot, `${location}-${covered}`)
 
   if (!location || !player) return null
   const province = getProvince(location)
@@ -194,79 +214,97 @@ export function AdventureScene() {
   }
 
   const hintsLeft = hintIndex <= hints.length
+  const askedFox = asked.has('fox')
+  // The next unasked question about the clue's topic (none once it's all told).
+  const chain = topicAbout ? topicChain(topicAbout) : []
+  const nextTopic = chain.findIndex((_, i) => !asked.has(`topic-${i}`))
+  const topicNext: SceneChoice[] =
+    nextTopic >= 0 && chain[nextTopic]
+      ? [
+          {
+            id: `topic-${nextTopic}`,
+            label: chain[nextTopic].ask,
+            onSelect: () => {
+              setTopicIndex(nextTopic)
+              ask('topic', `topic-${nextTopic}`)
+            },
+          },
+        ]
+      : []
+  const localChoices: SceneChoice[] = localTalk(location)
+    .map((item, i) => ({ item, i }))
+    .filter(({ i }) => !asked.has(`local-${i}`))
+    .map(({ item, i }) => ({
+      id: `local-${i}`,
+      label: item.ask,
+      onSelect: () => {
+        setLocalIndex(i)
+        ask('local', `local-${i}`)
+      },
+    }))
+  const whoChoice: SceneChoice[] = !asked.has('who')
+    ? [{ id: 'who', label: copy.dialogue.kidAsksWho, onSelect: () => ask('who') }]
+    : []
+  const leaveChoice = (label: string): SceneChoice => ({
+    id: 'travel',
+    label,
+    onSelect: () => sayThen(label, () => leave(() => state.openPicker())),
+  })
+
   const choices: SceneChoice[] = won
     ? []
-    : back
+    : !askedFox
       ? [
-          { id: 'again', label: copy.scene.askAgain, onSelect: () => ask('repeat') },
-          // Even a wrong stop teaches something about where you are.
-          ...localTalk(location)
-            .map((item, i) => ({ item, i }))
-            .filter(({ i }) => !asked.has(`local-${i}`))
-            .map(({ item, i }) => ({
-              id: `local-${i}`,
-              label: item.ask,
-              onSelect: () => {
-                setLocalIndex(i)
-                ask('local', `local-${i}`)
-              },
-            })),
-          ...(!asked.has('who') ? [{ id: 'who', label: copy.dialogue.kidAsksWho, onSelect: () => ask('who') }] : []),
-          {
-            id: 'elsewhere',
-            label: copy.scene.tryElsewhere,
-            onSelect: () => sayThen(copy.scene.tryElsewhere, () => leave(() => state.openPicker())),
-          },
+          // The reason you came: ask about Pancracio.
+          // Said word for word: it's the line the opening exchange starts with.
+          { id: 'fox', label: stopDialogue(state)[0]?.text ?? copy.scene.askAgain, onSelect: () => ask('stop', 'fox') },
+          ...localChoices,
+          ...whoChoice,
         ]
-      : [
-          // Follow-ups to what the animal just said come first.
-          ...(topicAbout && !asked.has('topic')
-            ? [{ id: 'topic', label: topicAbout.ask, onSelect: () => ask('topic') }]
-            : []),
-          ...(!asked.has('where')
-            ? [{ id: 'where', label: copy.dialogue.kidAsksWhere, onSelect: () => ask('where') }]
-            : []),
-          // Questions about the place you're in.
-          ...localTalk(location)
-            .map((item, i) => ({ item, i }))
-            .filter(({ i }) => !asked.has(`local-${i}`))
-            .map(({ item, i }) => ({
-              id: `local-${i}`,
-              label: item.ask,
-              onSelect: () => {
-                setLocalIndex(i)
-                ask('local', `local-${i}`)
-              },
-            })),
-          ...(hintsLeft ? [{ id: 'more', label: copy.dialogue.kidAsksMore, onSelect: () => ask('more') }] : []),
-          { id: 'again', label: copy.scene.askAgain, onSelect: () => ask('repeat') },
-          ...(!asked.has('who') ? [{ id: 'who', label: copy.dialogue.kidAsksWho, onSelect: () => ask('who') }] : []),
+      : back
+        ? [
+            { id: 'again', label: copy.scene.askAgain, onSelect: () => ask('repeat') },
+            // Even a wrong stop teaches something about where you are.
+            ...localChoices,
+            ...whoChoice,
+            leaveChoice(copy.scene.tryElsewhere),
+          ]
+        : [
+            // Follow-ups to the clue come first, one at a time, each going a
+            // little deeper into what Pancracio was after.
+            ...topicNext,
+            ...(!asked.has('where')
+              ? [{ id: 'where', label: copy.dialogue.kidAsksWhere, onSelect: () => ask('where') }]
+              : []),
+            // Clues added in the admin have no written follow-ups: there the
+            // animal's general hints stand in.
+            ...(!topicAbout && hintsLeft
+              ? [{ id: 'more', label: copy.dialogue.kidAsksMore, onSelect: () => ask('more') }]
+              : []),
+            { id: 'again', label: copy.scene.askAgain, onSelect: () => ask('repeat') },
+            // Questions about the place you're in.
+            ...localChoices,
+            ...whoChoice,
+            leaveChoice(copy.scene.thanksTravel),
+          ]
 
-          {
-            id: 'travel',
-            label: copy.scene.thanksTravel,
-            onSelect: () => sayThen(copy.scene.thanksTravel, () => leave(() => state.openPicker())),
-          },
-        ]
-
-  // Keep the list short: general questions wait while clue follow-ups remain.
+  // Keep the list short: asking about Pancracio and leaving always stay; the
+  // chat about the place gives way first.
   const MAX_CHOICES = 5
-  const shown =
-    choices.length <= MAX_CHOICES
-      ? choices
-      : choices.filter((c) => c.id !== 'again' && c.id !== 'who').slice(0, MAX_CHOICES - 1).concat(choices.filter((c) => c.id === 'travel'))
-  const visibleChoices = shown.filter((c, i, all) => all.findIndex((x) => x.id === c.id) === i)
+  let visibleChoices = choices.filter((c, i, all) => all.findIndex((x) => x.id === c.id) === i)
+  if (visibleChoices.length > MAX_CHOICES) visibleChoices = visibleChoices.filter((c) => c.id !== 'who')
+  let spare = MAX_CHOICES - visibleChoices.filter((c) => !c.id.startsWith('local-')).length
+  visibleChoices = visibleChoices.filter((c) => !c.id.startsWith('local-') || spare-- > 0)
 
   // The answer you're responding to (the kid's own goodbye lines don't count).
   const lastLine = topic === 'say' ? null : (lines.at(-1) ?? null)
 
-  const speaker = dialogue.line?.speaker
   const talking = !dialogue.done && dialogue.line
-  const speakerLabel = dialogue.line ? speakerName(dialogue.line, player?.name ?? '') : ''
 
   return (
     <div
-      className="fixed inset-0 z-20 cursor-pointer select-none [--band:clamp(132px,19vh,176px)]"
+      ref={sceneRoot}
+      className="fixed inset-0 z-20 cursor-pointer select-none [--headroom:9.5rem]"
       onClick={next}
       role="presentation"
     >
@@ -275,12 +313,12 @@ export function AdventureScene() {
 
       {/* Cinematic vignettes: legibility without boxes. */}
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-linear-to-b from-black/65 via-black/25 to-transparent" />
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[58vh] bg-linear-to-t from-black/85 via-black/45 to-transparent" />
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[62vh] bg-linear-to-t from-black/70 via-black/25 to-transparent" />
 
       {/* Title, set straight onto the painting. */}
-      <header ref={plate} className="pointer-events-none absolute top-6 left-6 grid max-w-[60vw] gap-2 sm:top-8 sm:left-10">
+      <header ref={plate} className="pointer-events-none absolute top-16 left-5 grid max-w-[calc(100vw-2.5rem)] gap-1.5 sm:top-8 sm:left-10 sm:max-w-[60vw] sm:gap-2">
         {/* The name opens the province's atlas page. */}
-        <h1 className="type-place text-[clamp(44px,6vw,88px)] text-white [text-shadow:0_2px_30px_rgb(0_0_0/0.45)]">
+        <h1 className="type-place text-[clamp(34px,6vw,88px)] text-white [text-shadow:0_2px_30px_rgb(0_0_0/0.45)]">
           <button
             type="button"
             aria-label={copy.sheet.openLabel(province.name)}
@@ -295,7 +333,7 @@ export function AdventureScene() {
           </button>
         </h1>
         {/* Quiet text links where a caption would sit, not a row of buttons. */}
-        <nav className="pointer-events-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] font-medium text-white/85 [text-shadow:0_1px_10px_rgb(0_0_0/0.7)]">
+        <nav className="pointer-events-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] font-medium sm:text-[15px] text-white/85 [text-shadow:0_1px_10px_rgb(0_0_0/0.7)]">
           <button
             type="button"
             className="group/link inline-flex cursor-pointer items-center gap-1.5 outline-none hover:text-white focus-visible:text-white"
@@ -328,11 +366,11 @@ export function AdventureScene() {
         </nav>
       </header>
 
-      {/* The kid, lower left. */}
+      {/* The kid, lower left. On phones the characters stand on the dialogue. */}
       <SceneCharacter
         who={player.avatar}
         speaker="kid"
-        className="absolute bottom-[calc(var(--band)-0.5vh)] left-[4vw] aspect-[1/2] h-[min(54vh,580px)] sm:left-[8vw]"
+        className={cn('absolute left-[4vw] aspect-[1/2] sm:left-[6vw] md:bottom-[1vh] md:h-[min(82vh,860px)]', STAND_ON_DECK)}
       />
 
       {/* The animal (or Pancracio, at the end), right. */}
@@ -341,71 +379,40 @@ export function AdventureScene() {
           who="fox"
           speaker="fox"
           hop
-          className="absolute right-[6vw] bottom-[calc(var(--band)-0.5vh)] aspect-[1/2] h-[min(56vh,600px)] sm:right-[12vw]"
+          className={cn('absolute right-[6vw] aspect-[1/2] sm:right-[12vw] md:bottom-[1vh] md:h-[min(84vh,880px)]', STAND_ON_DECK)}
         />
       ) : (
-        <div className="absolute right-[4vw] bottom-[calc(var(--band)+7vh)] w-[min(40vw,500px)] sm:right-[7vw]">
+        <div className={cn('absolute right-[4vw] sm:right-[7vw] md:bottom-[24vh] md:w-[min(36vw,480px,52vh)]', CARD_ON_DECK)}>
           <AnimalPortrait photo={animalPhoto(location)} name={province.animal} />
         </div>
       )}
 
       {/* The end card replaces the choices when Pancracio is found. */}
       {won && dialogue.done && (
-        <div className="absolute inset-x-0 top-24 bottom-[calc(var(--band)+2vh)] flex items-center justify-center">
+        <div className="absolute inset-x-0 top-24 bottom-[24vh] flex items-center justify-center">
           <EndCard onLeave={leave} />
         </div>
       )}
       {won && <Confetti />}
 
-      {/* Dialogue as film subtitles, then what to say: plain type, no boxes. */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-6 flex justify-center px-6 sm:bottom-10 md:justify-start md:pl-[23vw]">
-        {/* Text column stays clear of the kid (left) and the animal portrait (right). */}
-        <div className="w-full max-w-3xl md:max-w-[min(32rem,33vw)]">
-          {talking && speaker ? (
-            <figure aria-live="polite" className="grid gap-2">
-              <blockquote className="type-dialogue text-[clamp(22px,2.3vw,32px)] text-white [text-shadow:0_2px_18px_rgb(0_0_0/0.6)]">
-                <span aria-hidden className="text-white/40">«</span>
-                <Typewriter key={dialogue.line?.text} text={dialogue.line?.text ?? ''} instant={revealed} charsPerSecond={34} />
-                {/* The closing mark is always laid out (just invisible while typing), and the
-                    caret takes no width, so the line never re-wraps when it finishes. */}
-                <span aria-hidden className={cn('text-white/40', !revealed && 'opacity-0')}>»</span>
-                <span className="relative inline-block w-0">
-                  {revealed && (
-                    <CaretDownIcon
-                      weight="fill"
-                      aria-label={copy.scene.clickToContinue}
-                      className="absolute bottom-[0.15em] left-2 size-[0.6em] text-fox motion-safe:animate-bounce"
-                    />
-                  )}
-                </span>
-              </blockquote>
-              <figcaption className="type-meta flex items-center gap-3" style={{ color: SPEECH_COLOR[speaker] }}>
-                — {speakerLabel}
-              </figcaption>
-            </figure>
-          ) : (
-            <div className="grid gap-5">
-              {/* The last thing said stays up while you choose what to answer. */}
-              {lastLine && (
-                <figure className="grid gap-2">
-                  <blockquote className="type-dialogue text-[clamp(22px,2.3vw,32px)] text-white [text-shadow:0_2px_18px_rgb(0_0_0/0.6)]">
-                    <span aria-hidden className="text-white/40">«</span>
-                    {lastLine.text}
-                    <span aria-hidden className="text-white/40">»</span>
-                  </blockquote>
-                  <figcaption className="type-meta" style={{ color: SPEECH_COLOR[lastLine.speaker] }}>
-                    — {speakerName(lastLine, player?.name ?? '')}
-                  </figcaption>
-                </figure>
-              )}
-              {visibleChoices.length > 0 && (
-                <div className="pointer-events-auto" onClick={(event) => event.stopPropagation()}>
-                  <SceneChoices choices={visibleChoices} />
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+      <div ref={deckSlot} className="contents">
+      <DialogueDeck
+        label={copy.scene.choicesLabel}
+        live={Boolean(talking)}
+        revealed={revealed}
+        waiting={waiting}
+        charsPerSecond={charsPerSecond}
+        line={(() => {
+          const shown = talking ? dialogue.line : lastLine
+          return shown ? { ...shown, name: speakerName(shown, player?.name ?? '') } : null
+        })()}
+      >
+        {!talking && visibleChoices.length > 0 && (
+          <div onClick={(event) => event.stopPropagation()}>
+            <SceneChoices choices={visibleChoices} />
+          </div>
+        )}
+      </DialogueDeck>
       </div>
 
       </div>

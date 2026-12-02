@@ -13,8 +13,9 @@ export function HangingText({ children }: { children: string }) {
   const mark = match[1]
   return (
     <>
+      {/* Phones have no margin to hang into: there the mark stays in the line. */}
       <span className="relative">
-        <span className="absolute top-0 right-0 whitespace-nowrap">{mark}</span>
+        <span className="whitespace-nowrap sm:absolute sm:top-0 sm:right-0">{mark}</span>
       </span>
       {children.slice(mark.length)}
     </>

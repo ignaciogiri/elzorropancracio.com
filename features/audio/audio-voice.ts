@@ -18,6 +18,11 @@ type VoiceSource = 'unknown' | 'route' | 'none'
 type LevelMode = 'analyser' | 'synthetic' | null
 
 const ROUTE = '/api/voice'
+/**
+ * Bumped when recordings move, so browsers don't follow redirects they cached
+ * for the old place (the route ignores this parameter).
+ */
+const CLIP_VERSION = '2'
 const BUFFER_CACHE_SIZE = 40
 const LEVEL_CACHE_MS = 8
 
@@ -43,6 +48,7 @@ export class VoicePlayer {
   private levelAt = 0
   private boundaryAt = -Infinity
   private onSpeakingChange: (speaking: boolean) => void
+  private onStart: ((seconds: number) => void) | null = null
 
   constructor(graph: AudioGraph, onSpeakingChange: (speaking: boolean) => void) {
     this.graph = graph
@@ -55,9 +61,15 @@ export class VoicePlayer {
 
   }
 
-  speak(line: DialogueLine): Promise<void> {
+  /**
+   * Plays a line; `onStart` fires the moment it's actually heard (after the
+   * clip loads), with its length in seconds, so the subtitle can type along.
+   */
+  speak(line: DialogueLine, onStart?: (seconds: number) => void): Promise<void> {
     this.stop()
-    const text = line.text.trim()
+    this.onStart = onStart ?? null
+    // The voice says `spoken` when it differs from the subtitle (no player name).
+    const text = (line.spoken ?? line.text).trim()
     if (!text) return Promise.resolve()
     const generation = ++this.generation
     const finished = new Promise<void>((resolve) => {
@@ -128,7 +140,7 @@ export class VoicePlayer {
   }
 
   private url(line: DialogueLine, text: string): string {
-    const params = new URLSearchParams({ speaker: line.speaker, text })
+    const params = new URLSearchParams({ speaker: line.speaker, text, v: CLIP_VERSION })
     if (line.province !== undefined) params.set('province', String(line.province))
     if (line.avatar !== undefined) params.set('avatar', line.avatar)
     return `${ROUTE}?${params.toString()}`
@@ -152,6 +164,8 @@ export class VoicePlayer {
         this.source = 'none'
         return null
       }
+      // A line that just isn't recorded: silent this once, keep asking for others.
+      if (response.status === 404) return null
       if (!response.ok) {
         this.noteRouteFailure()
         return null
@@ -175,9 +189,9 @@ export class VoicePlayer {
   }
 
   private noteRouteFailure(): void {
+    // One missing or failed clip only silences that line; voices only switch
+    // off for the session when the route says they aren't configured (501).
     this.routeFailures++
-    // Two failures in a row before any success: stop paying the latency.
-    if (this.routeFailures >= 2 && this.source !== 'route') this.source = 'none'
   }
 
   private playBuffer(buffer: AudioBuffer, speaker: Speaker, generation: number): void {
@@ -195,13 +209,22 @@ export class VoicePlayer {
     this.node = node
     this.startSpeaking(speaker, 'analyser')
     node.start()
+    this.announceStart(buffer.duration)
   }
 
   private playSilently(speaker: Speaker, text: string, generation: number): void {
     this.startSpeaking(speaker, 'synthetic')
+    const seconds = estimateSeconds(text)
+    this.announceStart(seconds)
     this.safetyTimer = setTimeout(() => {
       if (generation === this.generation) this.settle()
-    }, estimateSeconds(text) * 1000)
+    }, seconds * 1000)
+  }
+
+  private announceStart(seconds: number): void {
+    const onStart = this.onStart
+    this.onStart = null
+    onStart?.(seconds)
   }
 
   private startSpeaking(speaker: Speaker, mode: Exclude<LevelMode, null>): void {

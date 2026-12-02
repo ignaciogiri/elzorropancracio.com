@@ -120,7 +120,9 @@ export function CameraRig() {
       const usableWidth = pose === 'overview' && sidePanel ? size.width - SIDE_PANEL_PX : size.width
       const usableAspect = usableWidth / Math.max(1, size.height)
       const heightShare = portrait && pose === 'overview' ? 0.6 : 1
-      const needH = (halfDepth * Math.sin(elevation) * 1.12) / heightShare
+      // The landing leaves a little more air, so the south clears the hero's bottom fade.
+      const margin = pose === 'idle' && !portrait ? 1.24 : 1.12
+      const needH = (halfDepth * Math.sin(elevation) * margin) / heightShare
       const needW = halfWidth * 1.2
       const distance = Math.max(needH / tan, needW / (tan * usableAspect), 7)
 
@@ -143,10 +145,17 @@ export function CameraRig() {
         desiredTarget.addScaledVector(upScreen, -shift)
         desiredPosition.addScaledVector(upScreen, -shift)
       } else if (pose === 'idle' && !portrait) {
-        // Hero copy sits on the left: push the country to the right half.
-        const shift = 0.22 * visibleWidth
+        // The hero copy sits on the left and Pancracio leans in from the
+        // right: the country goes in the open space between them, a touch
+        // right of centre, and a little high so the south clears the fade.
+        // (Below 1400px the fox is drawn smaller, leaving more room on the right.)
+        const shift = (size.width < 1400 ? 0.075 : 0.04) * visibleWidth
         desiredTarget.addScaledVector(right, -shift)
         desiredPosition.addScaledVector(right, -shift)
+        upScreen.crossVectors(direction, right).normalize()
+        const lift = 0.035 * visibleHeight
+        desiredTarget.addScaledVector(upScreen, -lift)
+        desiredPosition.addScaledVector(upScreen, -lift)
       }
     } else if (pose === 'flying') {
       // The travel-map shot: a steady, high three-quarter view framing both

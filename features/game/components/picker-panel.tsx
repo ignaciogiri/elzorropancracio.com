@@ -69,14 +69,15 @@ export function PickerPanel() {
         <Button
           variant="outline"
           size="lg"
-          className="text-lg"
+          aria-label={copy.picker.back}
+          className="h-12 text-lg max-sm:w-12 max-sm:px-0!"
           onClick={() => {
             audio.playSfx('click')
             closePicker()
           }}
         >
-          <ArrowLeftIcon weight="bold" data-icon="inline-start" />
-          {copy.picker.back}
+          <ArrowLeftIcon weight="bold" data-icon="inline-start" className="max-sm:m-0" />
+          <span className="max-sm:sr-only">{copy.picker.back}</span>
         </Button>
         <Button
           variant="cta"

@@ -1,20 +1,20 @@
 @layer components {
-  /* Classic adventure speech: chunky coloured text with a thick dark outline. */
+  /*
+   * Classic adventure speech: chunky coloured type with a thick dark outline,
+   * set straight on the painting. The stroke is painted under the fill, so it
+   * thickens the letter's edge without eating into it.
+   */
   .scene-speech {
-    --speech-ink: #24110a;
-    font-family: var(--font-sans);
+    --speech-ink: #1d0f08;
+    font-family: var(--font-dialogue);
     font-weight: 700;
     line-height: 1.12;
-    letter-spacing: 0.005em;
+    letter-spacing: 0;
     text-wrap: balance;
-    text-shadow:
-      2px 0 0 var(--speech-ink), -2px 0 0 var(--speech-ink),
-      0 2px 0 var(--speech-ink), 0 -2px 0 var(--speech-ink),
-      2px 2px 0 var(--speech-ink), -2px -2px 0 var(--speech-ink),
-      2px -2px 0 var(--speech-ink), -2px 2px 0 var(--speech-ink),
-      3px 3px 0 var(--speech-ink), 0 5px 10px rgb(0 0 0 / 0.45);
+    -webkit-text-stroke: 0.16em var(--speech-ink);
+    paint-order: stroke fill;
+    text-shadow: 0 0.09em 0 var(--speech-ink), 0 0.25em 0.5em rgb(0 0 0 / 0.45);
   }
-
 
   /* The iris: a black sheet with a circular hole whose radius is --iris. */
   .scene-iris {

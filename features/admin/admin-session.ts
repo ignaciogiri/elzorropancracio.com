@@ -4,7 +4,6 @@ import { createHmac, timingSafeEqual } from 'node:crypto'
 
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { connection } from 'next/server'
 
 const COOKIE = 'pancracio_admin'
 const MAX_AGE_SECONDS = 60 * 60 * 8
@@ -29,10 +28,7 @@ function safeEqual(a: string, b: string): boolean {
 }
 
 export function isAdminConfigured(): boolean {
-  return Boolean(
-    process.env.ADMIN_PASSWORD &&
-      (process.env.ADMIN_SESSION_SECRET?.length ?? 0) >= 32
-  )
+  return Boolean(process.env.ADMIN_PASSWORD && (process.env.ADMIN_SESSION_SECRET?.length ?? 0) >= 32)
 }
 
 export function checkPassword(candidate: string): boolean {
@@ -59,12 +55,10 @@ export async function endSession(): Promise<void> {
   jar.delete(COOKIE)
 }
 
-export async function isAdmin(): Promise<boolean> {
+/** The cookie, checked: signed by us and not expired. Reads the request. */
+async function hasValidSession(): Promise<boolean> {
   if (!isAdminConfigured()) return false
-  // Expiry is checked against the clock: always a request-time decision.
-  await connection()
-  const jar = await cookies()
-  const value = jar.get(COOKIE)?.value
+  const value = (await cookies()).get(COOKIE)?.value
   if (!value) return false
   const [payload, signature] = value.split('.')
   if (!payload || !signature) return false
@@ -72,7 +66,25 @@ export async function isAdmin(): Promise<boolean> {
   return Number(payload) > Date.now() / 1000
 }
 
-/** Guard for admin pages and actions. */
+/**
+ * The admin pages' guard: Next's Data Access Layer pattern for Cache
+ * Components (node_modules/next/dist/docs/01-app/02-guides/
+ * authentication-with-cache-components.md). `use cache: private` reads the
+ * cookie and keeps the answer in this browser only, so admin pages can be
+ * prefetched per session. A redirect throws, so only a "yes" is cached, for at
+ * most its default few minutes; every action still re-checks with requireAdmin.
+ */
+export async function verifyAdmin(): Promise<void> {
+  'use cache: private'
+  if (!(await hasValidSession())) redirect('/admin/login')
+}
+
+/** For Server Actions and Route Handlers: re-reads the cookie on every call. */
+export async function isAdmin(): Promise<boolean> {
+  return hasValidSession()
+}
+
+/** Guard for Server Actions: never trust a page's earlier check. */
 export async function requireAdmin(): Promise<void> {
   if (!(await isAdmin())) redirect('/admin/login')
 }

@@ -1,11 +1,18 @@
 import { describe, expect, test } from 'bun:test'
 
-import { classifyLine } from '@/features/audio/audio-lines'
+import type { LineKind } from '@/features/audio/audio-lines'
+import { voiceManifest } from '@/features/audio/voice-manifest'
 import { getProvince, PROVINCES } from '@/features/province/province-data'
 import type { ProvinceCode } from '@/features/province/types/province'
 import { copy } from '@/lib/copy/es-ar'
 
 import { animalFactText, clueTopic, hintLadder, localTalk, moreDialogue, whereDialogue } from './scene-lines'
+
+/** How a line is voiced, if the voice manifest has it (with the 2011 clues). */
+const manifest = voiceManifest(Object.fromEntries(PROVINCES.map((p) => [p.code, [p.clue]])))
+function voiced(speaker: 'kid' | 'animal', text: string): LineKind | null {
+  return manifest.find((l) => l.speaker === speaker && l.text === text)?.kind ?? null
+}
 
 describe('hint ladder', () => {
   test('goes from other stored clues to the animal and the capital', () => {
@@ -38,7 +45,7 @@ describe('animal facts', () => {
     for (const province of PROVINCES) {
       const fact = animalFactText(province.code)
       expect(fact.length).toBeGreaterThan(40)
-      expect(classifyLine('animal', fact, {})).toBe('fact')
+      expect(voiced('animal', fact)).toBe('fact')
     }
   })
 })
@@ -52,13 +59,13 @@ describe('spoken choices', () => {
       copy.dialogue.kidAsksWho,
       copy.scene.tryElsewhere,
     ]
-    for (const line of lines) expect(classifyLine('kid', line, {})).toBe('ask')
+    for (const line of lines) expect(voiced('kid', line)).toBe('ask')
   })
 
   test('every hint is voiced', () => {
     for (let code = 1; code <= 24; code++) {
       for (const hint of hintLadder(code as ProvinceCode, {}, null)) {
-        expect(classifyLine('animal', hint, {})).toBe('clue')
+        expect(voiced('animal', hint)).toBe('clue')
       }
     }
   })
@@ -70,8 +77,8 @@ describe('clue follow-ups', () => {
       const topic = clueTopic(province.code, province.clue)
       expect(topic).not.toBeNull()
       if (!topic) continue
-      expect(classifyLine('kid', topic.ask, {})).toBe('ask')
-      expect(classifyLine('animal', topic.about, {})).toBe('fact')
+      expect(voiced('kid', topic.ask)).toBe('ask')
+      expect(voiced('animal', topic.about)).toBe('fact')
       // The explanation is a hint, never the answer.
       expect(topic.about).not.toContain(province.name)
     }
@@ -88,8 +95,8 @@ describe('local questions', () => {
       const talk = localTalk(province.code)
       expect(talk).toHaveLength(2)
       for (const item of talk) {
-        expect(classifyLine('kid', item.ask, {})).toBe('ask')
-        expect(classifyLine('animal', item.answer, {})).toBe('fact')
+        expect(voiced('kid', item.ask)).toBe('ask')
+        expect(voiced('animal', item.answer)).toBe('fact')
       }
     }
   })

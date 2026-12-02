@@ -19,6 +19,9 @@ export function useSceneDialogue(lines: DialogueLine[], key: string, startDone =
   linesRef.current = lines
   const generation = useRef(0)
   const firstKey = useRef(key)
+  // When the current line started being heard, and for how long it lasts
+  // (null: no voice, read at reading speed). Null until it starts.
+  const [timing, setTiming] = useState<{ seconds: number | null } | null>(null)
 
   // Restart on a new conversation (not on mount: state already starts right).
   useEffect(() => {
@@ -37,8 +40,17 @@ export function useSceneDialogue(lines: DialogueLine[], key: string, startDone =
     const mine = ++generation.current
     const started = performance.now()
     let timer: ReturnType<typeof setTimeout> | null = null
+    setTiming(null)
+    // Don't leave the subtitle waiting on a slow clip.
+    const fallback = setTimeout(() => {
+      if (generation.current === mine) setTiming((t) => t ?? { seconds: null })
+    }, 2500)
 
-    void audio.speak(line).then(() => {
+    void audio.speak(line, (seconds) => {
+      if (generation.current !== mine) return
+      clearTimeout(fallback)
+      setTiming({ seconds })
+    }).then(() => {
       if (generation.current !== mine) return
       const left = Math.min(4000, readingTimeMs(line.text) - (performance.now() - started))
       timer = setTimeout(() => {
@@ -50,6 +62,7 @@ export function useSceneDialogue(lines: DialogueLine[], key: string, startDone =
 
     return () => {
       if (timer) clearTimeout(timer)
+      clearTimeout(fallback)
       audio.stopSpeaking()
     }
   }, [index, done, key])
@@ -66,5 +79,6 @@ export function useSceneDialogue(lines: DialogueLine[], key: string, startDone =
     })
   }, [])
 
-  return { index, line: lines[index] ?? null, done, advance }
+  // Done lines (or ones reached by skipping) are simply shown.
+  return { index, line: lines[index] ?? null, done, advance, timing: done ? { seconds: null } : timing }
 }

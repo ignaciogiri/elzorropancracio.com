@@ -1,6 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 
 import { PrismaClient } from '../generated/prisma/client'
+import { defaultDialogueBook } from '../features/dialogue/dialogue-book'
 import { PROVINCES } from '../features/province/province-data'
 
 try {
@@ -25,4 +26,18 @@ if (missing.length > 0) {
   })
 }
 console.log(`Seeded ${missing.length} clue(s); ${seeded.size} province(s) already had clues.`)
+
+// Dialogue: copied from lib/copy/es-ar.ts once, then edited in Admin → Diálogos.
+if ((await prisma.dialogueEntry.count()) === 0) {
+  const book = defaultDialogueBook()
+  const rows = PROVINCES.flatMap((p) => [
+    ...(book.who[p.code] ? [{ kind: 'who', provinceCode: p.code, answer: book.who[p.code] ?? '', position: 0 }] : []),
+    ...(book.local[p.code] ?? []).map((t, i) => ({ kind: 'local', provinceCode: p.code, ask: t.ask, answer: t.answer, position: i })),
+    ...(book.topics[p.code] ?? []).map((t, i) => ({ kind: 'topic', provinceCode: p.code, ask: t.ask, answer: t.answer, position: i })),
+  ])
+  await prisma.dialogueEntry.createMany({ data: rows })
+  console.log(`Seeded ${rows.length} dialogue entries.`)
+} else {
+  console.log('Dialogue already seeded.')
+}
 await prisma.$disconnect()

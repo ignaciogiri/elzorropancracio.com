@@ -10,10 +10,13 @@ export function Typewriter({
   text,
   instant = false,
   charsPerSecond = 40,
+  paused = false,
 }: {
   text: string
   instant?: boolean
   charsPerSecond?: number
+  /** Hold at nothing shown (e.g. until the line's voice starts). */
+  paused?: boolean
 }) {
   const reduced = usePrefersReducedMotion()
   const [shown, setShown] = useState(0)
@@ -21,7 +24,7 @@ export function Typewriter({
 
   useEffect(() => {
     setShown(0)
-    if (immediate) return
+    if (immediate || paused) return
     const started = performance.now()
     let raf = 0
     let lastBlip = 0
@@ -39,7 +42,7 @@ export function Typewriter({
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [text, immediate, charsPerSecond])
+  }, [text, immediate, charsPerSecond, paused])
 
   const visible = immediate ? text.length : shown
 

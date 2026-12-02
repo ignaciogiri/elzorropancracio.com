@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowRightIcon } from '@phosphor-icons/react'
+import { CaretRightIcon } from '@phosphor-icons/react'
 import { useEffect } from 'react'
 
 import { audio } from '@/features/audio/audio-engine'
@@ -15,9 +15,9 @@ export interface SceneChoice {
 }
 
 /**
- * Numbered things to say, set straight on the painting like film
- * subtitles: no boxes, a hairline between lines, the hovered line lit in
- * the fox's colour. Picked with the pointer or keys 1–9.
+ * Things to say, as in the classic adventure games: the kid's lines in the
+ * kid's colour with the same thick outline as speech, the one you're on lit
+ * white with a pointer in the margin. Picked with the pointer or keys 1–9.
  */
 export function SceneChoices({ choices }: { choices: SceneChoice[] }) {
   useEffect(() => {
@@ -34,10 +34,10 @@ export function SceneChoices({ choices }: { choices: SceneChoice[] }) {
   }, [choices])
 
   return (
-    <nav aria-label={copy.scene.choicesLabel} className="min-w-0">
-      <ol className="grid border-b border-white/15">
-        {choices.map((choice, i) => (
-          <li key={choice.id} className="border-t border-white/15">
+    <nav aria-label={copy.scene.choicesLabel} className="pointer-events-auto min-w-0">
+      <ol className="grid gap-0.5 max-md:gap-0 md:justify-items-start">
+        {choices.map((choice) => (
+          <li key={choice.id}>
             <button
               type="button"
               onPointerEnter={() => audio.playSfx('hover')}
@@ -46,19 +46,17 @@ export function SceneChoices({ choices }: { choices: SceneChoice[] }) {
                 audio.playSfx('click')
                 choice.onSelect()
               }}
-              className="group/choice flex w-full cursor-pointer items-baseline gap-4 py-3 text-left text-white outline-none [text-shadow:0_1px_12px_rgb(0_0_0/0.55)] focus-visible:text-[#e2b866]"
+              className="group/choice scene-speech relative w-full cursor-pointer font-[family-name:var(--font-dialogue)] font-bold py-1 text-left text-[clamp(20px,2vw,30px)] max-md:py-2 md:w-auto text-[#ffe7a3] outline-none transition-[color,translate] duration-150 hover:translate-x-2 hover:text-white focus-visible:translate-x-2 focus-visible:text-white"
             >
-              <span className="type-meta w-6 shrink-0 text-white/45 tabular-nums transition-colors group-hover/choice:text-[#e2b866] group-focus-visible/choice:text-[#e2b866]">
-                {String(i + 1).padStart(2, '0')}
-              </span>
-              <span className="text-[clamp(17px,1.45vw,21px)] leading-snug font-medium text-pretty transition-[color,translate] duration-200 group-hover/choice:translate-x-1.5 group-hover/choice:text-[#e2b866]">
-                {choice.label}
-              </span>
-              <ArrowRightIcon
-                weight="bold"
+              {/* The font is set again as utilities: buttons get Tailwind's
+                  `font: inherit` reset, which can outrank the .scene-speech layer. */}
+              {/* A pointer hangs in the margin next to the line you're on. */}
+              <CaretRightIcon
+                weight="fill"
                 aria-hidden
-                className="ml-auto size-4 shrink-0 self-center text-[#e2b866] opacity-0 transition-all duration-200 group-hover/choice:translate-x-1 group-hover/choice:opacity-100 group-focus-visible/choice:opacity-100"
+                className="absolute top-1/2 -left-[1.1em] size-[0.7em] -translate-y-1/2 text-white opacity-0 [filter:drop-shadow(0_2px_0_#1d0f08)] transition-opacity group-hover/choice:opacity-100 group-focus-visible/choice:opacity-100"
               />
+              {choice.label}
             </button>
           </li>
         ))}

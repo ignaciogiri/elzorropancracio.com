@@ -48,7 +48,7 @@ export function StartForm() {
           maxLength={24}
           autoComplete="given-name"
           placeholder={copy.start.namePlaceholder}
-          className="h-11 text-base"
+          className="h-11 px-5 text-base"
         />
       </div>
 

@@ -1,0 +1,30 @@
+import { ArrowLeftIcon } from '@phosphor-icons/react/dist/ssr'
+import type { Metadata } from 'next'
+import Link from 'next/link'
+
+import { PhotoCredits } from '@/features/province/components/photo-credits'
+import { copy } from '@/lib/copy/es-ar'
+
+export const metadata: Metadata = {
+  title: copy.landing.photoCredits,
+}
+
+/** Where every province and animal photo comes from (Wikimedia Commons). */
+export default function CreditsPage() {
+  return (
+    <main className="mx-auto grid max-w-2xl gap-10 px-6 pt-10 pb-24 sm:pt-16">
+      <Link
+        href="/"
+        className="inline-flex items-center gap-2 justify-self-start text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+      >
+        <ArrowLeftIcon weight="bold" className="size-4" aria-hidden />
+        {copy.landing.backHome}
+      </Link>
+      <header className="grid gap-3">
+        <h1 className="type-heading text-4xl text-balance sm:text-5xl">{copy.landing.photoCredits}</h1>
+        <p className="text-pretty text-muted-foreground">{copy.landing.photoCreditsLede}</p>
+      </header>
+      <PhotoCredits />
+    </main>
+  )
+}

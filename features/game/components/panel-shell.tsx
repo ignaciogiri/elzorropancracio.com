@@ -8,6 +8,9 @@ import { gsap, useGSAP } from '@/lib/gsap'
 /**
  * The paper card the in-game UI lives on: bottom sheet on phones, right
  * column on wide screens (the 3D camera frames its subject to the left).
+ * Changing md:w-[460px] or md:right-5? Update SIDE_PANEL_PX in
+ * features/map/components/camera-rig.tsx (their sum), or the map slides
+ * under the panel.
  */
 export function PanelShell({
   children,
@@ -34,8 +37,8 @@ export function PanelShell({
       ref={ref}
       aria-label={label}
       className={cn(
-        'paper pointer-events-auto fixed inset-x-3 bottom-3 z-20 grid max-h-[60dvh] grid-cols-[minmax(0,1fr)] gap-4 overflow-x-hidden overflow-y-auto rounded-3xl p-4 sm:p-5',
-        'md:inset-x-auto md:top-24 md:right-5 md:bottom-auto md:max-h-[calc(100dvh-7.5rem)] md:w-[460px] md:content-start',
+        'paper pointer-events-auto fixed inset-x-3 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-20 grid max-h-[60dvh] grid-cols-[minmax(0,1fr)] gap-4 overflow-x-hidden overflow-y-auto rounded-3xl p-4 sm:p-5',
+        'md:inset-x-auto md:top-24 md:right-5 md:bottom-auto md:max-h-[calc(100dvh-11rem)] md:w-[460px] md:content-start',
         className
       )}
     >

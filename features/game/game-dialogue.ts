@@ -1,3 +1,4 @@
+import { openerFor } from '@/features/audio/audio-cast'
 import { copy } from '@/lib/copy/es-ar'
 import { getProvince, withArticle } from '@/features/province/province-data'
 import type { ProvinceCode } from '@/features/province/types/province'
@@ -14,6 +15,8 @@ export interface DialogueLine {
   province?: ProvinceCode
   /** The player's character: picks the kid's voice. */
   avatar?: Avatar
+  /** What the voice says when it differs from the subtitle (e.g. without the player's name). */
+  spoken?: string
 }
 
 /** Deterministic per stop, so re-renders never swap the line being read. */
@@ -31,6 +34,7 @@ export function rangerBriefing(state: GameState): DialogueLine[] {
     {
       speaker: 'ranger',
       text: copy.dialogue.rangerBriefing(name, withArticle(getProvince(first))),
+      spoken: copy.dialogue.rangerBriefingSpoken(withArticle(getProvince(first))),
     },
   ]
 }
@@ -61,7 +65,7 @@ export function stopDialogue(state: GameState): DialogueLine[] {
       {
         speaker: 'animal',
         province: here,
-        text: `${choose(copy.dialogue.animalOpeners, seed)} ${state.currentClue}`,
+        text: `${openerFor(here, copy.dialogue.animalOpeners)} ${state.currentClue}`,
       },
     ]
   }

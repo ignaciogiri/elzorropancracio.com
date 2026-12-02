@@ -53,3 +53,15 @@ export async function deleteClue(id: string): Promise<{ error: string | null }> 
   updateTag(CLUES_TAG)
   return { error: null }
 }
+
+/** Rewrites a clue (its voices are then recorded again from the admin). */
+export async function updateClue(id: string, text: string): Promise<{ error: string | null }> {
+  await requireAdmin()
+  const clue = await db().clue.findUnique({ where: { id } })
+  if (!clue) return { error: copy.clueForm.gone }
+  const parsed = createClueSchema.shape.text.safeParse(text)
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? copy.clueForm.invalid }
+  await db().clue.update({ where: { id }, data: { text: parsed.data } })
+  updateTag(CLUES_TAG)
+  return { error: null }
+}

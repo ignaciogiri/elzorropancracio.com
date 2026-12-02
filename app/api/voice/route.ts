@@ -33,13 +33,17 @@ export async function GET(request: Request): Promise<Response> {
     if (result.status === 'unknown-line') {
       return Response.json({ error: 'unknown-line' }, { status: 403 })
     }
-    // The clip lives in Vercel Blob (CORS-enabled CDN). A line always maps to
-    // the same file, so browsers and the CDN may keep this redirect for good.
+    if (result.status === 'not-recorded') {
+      // Not recorded yet: the line plays silently (the live site never records).
+      return Response.json({ error: 'not-recorded' }, { status: 404 })
+    }
+    // The clip lives in Vercel Blob (CORS-enabled CDN). Cached for an hour,
+    // not forever: recordings can be re-taken, recast or moved.
     return new Response(null, {
       status: 307,
       headers: {
         Location: result.url,
-        'Cache-Control': 'public, max-age=31536000, s-maxage=31536000, immutable',
+        'Cache-Control': 'public, max-age=3600, s-maxage=3600',
       },
     })
   } catch (error) {

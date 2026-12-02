@@ -52,7 +52,7 @@ export function Hero() {
         </p>
         <h1
           data-hero-title
-          className="type-title text-[clamp(48px,6.4vw,92px)] text-white [text-shadow:0_2px_24px_rgb(20_32_48/0.35)] sm:text-6xl lg:text-7xl"
+          className="type-title text-[clamp(54px,7.2vw,104px)] leading-[0.82] text-white [text-shadow:0_2px_24px_rgb(20_32_48/0.35)]"
         >
           <HangingText>{copy.hero.title}</HangingText>
         </h1>

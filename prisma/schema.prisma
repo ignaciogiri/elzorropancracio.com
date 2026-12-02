@@ -22,6 +22,7 @@ model Clue {
   @@map("clues")
 }
 
+
 /// One finished game on the public scoreboard.
 model Score {
   id         String   @id @default(cuid())
@@ -42,4 +43,40 @@ model Score {
 
   @@index([difficulty, errors, ms])
   @@map("scores")
+}
+
+/// What the animals and the kid say, editable in Admin → Diálogos. Seeded
+/// from lib/copy/es-ar.ts; the game falls back to that copy while it's empty.
+model DialogueEntry {
+  id           String   @id @default(cuid())
+  /// "local": a question about the province and its animal's answer.
+  /// "topic": a follow-up about the clue that leads to this province (by position).
+  /// "who": the animal introducing itself (answer only).
+  kind         String   @db.VarChar(8)
+  /// 1–24, see features/province/province-data.ts
+  provinceCode Int      @map("province_code") @db.SmallInt
+  ask          String   @default("") @db.VarChar(200)
+  answer       String   @db.VarChar(400)
+  position     Int      @default(0) @db.SmallInt
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([provinceCode, kind])
+  @@map("dialogue")
+}
+
+/// A song in the music library (Admin → Música). The file lives in Vercel
+/// Blob under media/v1/audio/music/.
+model MusicTrack {
+  id        String   @id @default(cuid())
+  title     String   @db.VarChar(120)
+  pathname  String   @unique @db.VarChar(300)
+  url       String   @db.VarChar(600)
+  /// Plays on the landing page, the map and in flight.
+  general   Boolean  @default(false)
+  /// Provinces (1–24) where it plays; several songs per province are allowed.
+  provinces Int[]    @db.SmallInt
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("music_tracks")
 }
