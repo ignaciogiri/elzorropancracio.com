@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 const READING_CHARS_PER_SECOND = 34
 
@@ -11,16 +11,20 @@ const READING_CHARS_PER_SECOND = 34
  * out; a click can force it early.
  */
 export function useLineReveal(text: string, timing: { seconds: number | null } | null, lineKey: string | number) {
-  const [revealed, setRevealed] = useState(false)
+  // "Fully shown" belongs to one line: a new line starts hidden on its very
+  // first frame (resetting it in an effect would flash the whole new line
+  // for a frame before it types).
+  const [revealedKey, setRevealedKey] = useState<string | number | null>(null)
+  const revealed = revealedKey === lineKey
+  const setRevealed = useCallback((value: boolean) => setRevealedKey(value ? lineKey : null), [lineKey])
   const typeSeconds = timing?.seconds
     ? Math.max(0.6, timing.seconds * 0.9)
     : Math.max(0.6, text.length / READING_CHARS_PER_SECOND)
   const charsPerSecond = text.length / typeSeconds
 
   useEffect(() => {
-    setRevealed(false)
     if (!text || !timing) return
-    const id = setTimeout(() => setRevealed(true), typeSeconds * 1000 + 100)
+    const id = setTimeout(() => setRevealedKey(lineKey), typeSeconds * 1000 + 100)
     return () => clearTimeout(id)
   }, [text, timing, typeSeconds, lineKey])
 

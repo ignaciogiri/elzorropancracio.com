@@ -32,6 +32,7 @@ export function DialogueDeck({
   revealed,
   waiting = false,
   charsPerSecond = DECK_CHARS_PER_SECOND,
+  take = 0,
   children,
   label,
 }: {
@@ -43,6 +44,8 @@ export function DialogueDeck({
   waiting?: boolean
   /** Typing pace, matched to the voice. */
   charsPerSecond?: number
+  /** Changes when the line must type again from the start (its voice came late). */
+  take?: number
   /** What you can do next (choices), shown when nothing is being said. */
   children: ReactNode
   label: string
@@ -59,7 +62,7 @@ export function DialogueDeck({
             className="scene-speech text-[clamp(25px,2.9vw,44px)]"
             style={{ color: SPEECH_COLOR[line.speaker] }}
           >
-            <Typewriter key={line.text} text={line.text} instant={revealed} paused={waiting} charsPerSecond={charsPerSecond} />
+            <Typewriter key={`${line.text}:${take}`} text={line.text} instant={revealed} paused={waiting} charsPerSecond={charsPerSecond} />
           </blockquote>
           {/* "Click to continue", centred under the line. Its slot is always
               there, so nothing moves when it appears. */}

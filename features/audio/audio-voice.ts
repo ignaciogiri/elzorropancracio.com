@@ -35,6 +35,8 @@ export class VoicePlayer {
   private analyser: AnalyserNode
   private samples: Float32Array<ArrayBuffer>
   private buffers = new Map<string, AudioBuffer>()
+  /** Clips being fetched right now (by speak or prefetch), so none is fetched twice. */
+  private inflight = new Map<string, Promise<AudioBuffer | null>>()
   private source: VoiceSource = 'unknown'
   private routeFailures = 0
   private generation = 0
@@ -77,6 +79,25 @@ export class VoicePlayer {
     })
     void this.run(line, text, generation)
     return finished
+  }
+
+  /**
+   * Fetches and decodes lines ahead of time (the rest of a conversation, the
+   * kid's answer choices), so they start the instant they're spoken.
+   */
+  prefetch(lines: readonly DialogueLine[]): void {
+    if (this.source === 'none') return
+    const urls = lines.flatMap((line) => {
+      const text = (line.spoken ?? line.text).trim()
+      return text ? [this.url(line, text)] : []
+    })
+    const wanted = urls.filter((url) => !this.buffers.has(url) && !this.inflight.has(url))
+    const [first, ...rest] = wanted
+    if (!first) return
+    // The first line is needed now: let it have the connection, then the rest.
+    void this.load(first).finally(() => {
+      for (const url of rest) if (!this.buffers.has(url) && !this.inflight.has(url)) void this.load(url)
+    })
   }
 
   stop(): void {
@@ -131,7 +152,7 @@ export class VoicePlayer {
       const buffer = await this.fetchBuffer(line, text)
       if (generation !== this.generation) return
       if (buffer) {
-        this.playBuffer(buffer, line.speaker, generation)
+        await this.playBuffer(buffer, line.speaker, generation)
         return
       }
     }
@@ -155,11 +176,29 @@ export class VoicePlayer {
       this.buffers.set(url, cached)
       return cached
     }
+    // Already on its way (prefetched): wait for it instead of asking again.
+    const pending = this.inflight.get(url)
+    if (pending) return pending
 
     const controller = new AbortController()
     this.abort = controller
     try {
-      const response = await fetch(url, { signal: controller.signal })
+      return await this.load(url, controller.signal)
+    } finally {
+      if (this.abort === controller) this.abort = null
+    }
+  }
+
+  /** Fetches and decodes one clip into the cache; null if it isn't available. */
+  private load(url: string, signal?: AbortSignal): Promise<AudioBuffer | null> {
+    const task = this.download(url, signal).finally(() => this.inflight.delete(url))
+    this.inflight.set(url, task)
+    return task
+  }
+
+  private async download(url: string, signal?: AbortSignal): Promise<AudioBuffer | null> {
+    try {
+      const response = await fetch(url, { signal })
       if (response.status === 501) {
         this.source = 'none'
         return null
@@ -181,10 +220,8 @@ export class VoicePlayer {
       this.routeFailures = 0
       return buffer
     } catch {
-      if (!controller.signal.aborted) this.noteRouteFailure()
+      if (!signal?.aborted) this.noteRouteFailure()
       return null
-    } finally {
-      if (this.abort === controller) this.abort = null
     }
   }
 
@@ -194,9 +231,15 @@ export class VoicePlayer {
     this.routeFailures++
   }
 
-  private playBuffer(buffer: AudioBuffer, speaker: Speaker, generation: number): void {
+  private async playBuffer(buffer: AudioBuffer, speaker: Speaker, generation: number): Promise<void> {
     const { ctx } = this.graph
-    if (ctx.state !== 'running') void ctx.resume()
+    // After the tab was hidden (or iOS interrupted audio) the context is
+    // suspended: start only once it runs, or the subtitle would run ahead.
+    // Don't wait long: some browsers only resume on the next tap.
+    if (ctx.state !== 'running') {
+      await Promise.race([ctx.resume().catch(() => undefined), new Promise((r) => setTimeout(r, 300))])
+    }
+    if (generation !== this.generation) return
     const node = ctx.createBufferSource()
     node.buffer = buffer
     node.connect(this.analyser)
@@ -209,7 +252,16 @@ export class VoicePlayer {
     this.node = node
     this.startSpeaking(speaker, 'analyser')
     node.start()
-    this.announceStart(buffer.duration)
+    // What we schedule is heard a little later (more over Bluetooth): start
+    // the subtitle when the voice actually reaches the speakers.
+    const latency = (ctx.baseLatency || 0) + (ctx.outputLatency || 0)
+    if (latency > 0.02) {
+      setTimeout(() => {
+        // Skipped meanwhile: this start belongs to a line that's gone.
+        if (generation === this.generation) this.announceStart(buffer.duration)
+      }, latency * 1000)
+    }
+    else this.announceStart(buffer.duration)
   }
 
   private playSilently(speaker: Speaker, text: string, generation: number): void {

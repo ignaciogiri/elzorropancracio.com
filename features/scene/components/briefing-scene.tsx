@@ -3,6 +3,7 @@
 import { cn } from 'cn'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { audio } from '@/features/audio/audio-engine'
 import { HowToPlayDialog } from '@/features/game/components/how-to-play'
 import { rangerBriefing } from '@/features/game/game-dialogue'
 import { nextOnRoute } from '@/features/game/game-logic'
@@ -27,6 +28,11 @@ export function BriefingScene() {
   const [rulesRead, setRulesRead] = useState(false)
   // A new game shows the rules again.
   useEffect(() => setRulesRead(false), [startedAt])
+  // While the rules are up, load the ranger's lines: he speaks the moment
+  // they're closed instead of after a cold fetch.
+  useEffect(() => {
+    audio.prefetchVoices(rangerBriefing(useGame.getState()))
+  }, [startedAt])
 
   if (!rulesRead) {
     return (
@@ -48,7 +54,7 @@ function RangerBriefing() {
   // The subtitle types along with the voice: it waits for the line to be
   // heard, then keeps pace with it.
   const text = dialogue.line?.text ?? ''
-  const { revealed, setRevealed, charsPerSecond, waiting } = useLineReveal(text, dialogue.timing, dialogue.index)
+  const { revealed, setRevealed, charsPerSecond, waiting } = useLineReveal(text, dialogue.timing, `${dialogue.index}:${dialogue.take}`)
 
   const next = useCallback(() => {
     if (dialogue.done) return
@@ -101,6 +107,7 @@ function RangerBriefing() {
         revealed={revealed}
         waiting={waiting}
         charsPerSecond={charsPerSecond}
+        take={dialogue.take}
         line={shown ? { ...shown, name: copy.speakers.ranger } : null}
       >
         {/* Then the way in: one thing to say. */}

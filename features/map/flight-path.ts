@@ -10,8 +10,7 @@ import { CubicBezierCurve3, Vector3 } from 'three'
 export function cubicBezierEasing(x1: number, y1: number, x2: number, y2: number) {
   const bx = (t: number) => 3 * (1 - t) * (1 - t) * t * x1 + 3 * (1 - t) * t * t * x2 + t * t * t
   const by = (t: number) => 3 * (1 - t) * (1 - t) * t * y1 + 3 * (1 - t) * t * t * y2 + t * t * t
-  const dx = (t: number) =>
-    3 * (1 - t) * (1 - t) * x1 + 6 * (1 - t) * t * (x2 - x1) + 3 * t * t * (1 - x2)
+  const dx = (t: number) => 3 * (1 - t) * (1 - t) * x1 + 6 * (1 - t) * t * (x2 - x1) + 3 * t * t * (1 - x2)
   return (x: number): number => {
     if (x <= 0) return 0
     if (x >= 1) return 1
@@ -56,14 +55,33 @@ export function cruiseAltitude(distance: number): number {
   return Math.min(0.5, 0.16 + distance * 0.07)
 }
 
-/** A gentle, symmetric arc between two resting points; its apex is the cruise altitude. */
+/** How far a leg bows sideways, as a share of its length (the widest point is 3/4 of this). */
+export const FLIGHT_BOW = 0.3
+
+/**
+ * A gentle, symmetric arc between two resting points: up to the cruise
+ * altitude, and bowed to the right of the direction of travel, so the route
+ * reads as a drawn travel line and a leg flown back the other way bows to the
+ * other side instead of retracing it.
+ */
 export function flightCurve(start: Vector3, end: Vector3): CubicBezierCurve3 {
   const flat = new Vector3(end.x - start.x, 0, end.z - start.z)
   const distance = flat.length()
   const direction = distance > 1e-6 ? flat.normalize() : new Vector3(0, 0, -1)
+  // Right of travel, seen from above (north is -z).
+  const side = new Vector3(-direction.z, 0, direction.x)
   const lift = new Vector3(0, cruiseAltitude(distance) * (4 / 3), 0)
-  const c1 = start.clone().addScaledVector(direction, distance * 0.25).add(lift)
-  const c2 = end.clone().addScaledVector(direction, -distance * 0.25).add(lift)
+  const bow = side.multiplyScalar(distance * FLIGHT_BOW)
+  const c1 = start
+    .clone()
+    .addScaledVector(direction, distance * 0.25)
+    .add(lift)
+    .add(bow)
+  const c2 = end
+    .clone()
+    .addScaledVector(direction, -distance * 0.25)
+    .add(lift)
+    .add(bow)
   return new CubicBezierCurve3(start.clone(), c1, c2, end.clone())
 }
 

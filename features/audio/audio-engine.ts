@@ -182,6 +182,11 @@ export const audio = {
     await voice.speak(line, onStart)
   },
 
+  /** Loads lines about to be said, so their voices start without a wait. */
+  prefetchVoices(lines: readonly DialogueLine[]): void {
+    if (voice && settings().voice) voice.prefetch(lines)
+  },
+
   stopSpeaking(): void {
     voice?.stop()
   },

@@ -11,7 +11,7 @@ import { Flight } from './flight'
 import { Lighting, type LightingQuality } from './lighting'
 import { Ocean } from './ocean'
 import { PostEffects } from './post-effects'
-import { LandingStamp, RouteHistory } from './route-ink'
+import { RouteHistory } from './route-ink'
 import { Sky } from './sky'
 import { TrailMarkers } from './trail-markers'
 import { WorldRaf } from './world-raf'
@@ -51,38 +51,35 @@ export function World() {
   const labels = useRef<HTMLDivElement>(null)
   return (
     <div className="relative size-full">
-    <Canvas
-      frameloop="never"
-      shadows={{ type: PCFShadowMap }}
-      dpr={[1, quality.maxDpr]}
-      gl={{
-        // The composer renders the frame; SMAA handles edges, ACES the tone.
-        antialias: false,
-        toneMapping: NoToneMapping,
-        outputColorSpace: SRGBColorSpace,
-      }}
-      camera={{ fov: 32, near: 0.05, far: 80, position: [0, 9, 6] }}
-      style={{ width: '100%', height: '100%', touchAction: 'none' }}
-      aria-hidden
-    >
-      <WorldRaf />
-      <CameraRig />
-      <Lighting quality={quality} />
-      <Sky />
-      <Ocean />
-      <Board labelPortal={labels} />
-      <RouteHistory />
-      <LandingStamp />
-      <TrailMarkers />
-      <Suspense fallback={null}>
-        <Flight />
-      </Suspense>
-      <PostEffects ambientOcclusion={quality.ambientOcclusion} />
-    </Canvas>
+      <Canvas
+        frameloop="never"
+        shadows={{ type: PCFShadowMap }}
+        dpr={[1, quality.maxDpr]}
+        gl={{
+          // The composer renders the frame; SMAA handles edges, ACES the tone.
+          antialias: false,
+          toneMapping: NoToneMapping,
+          outputColorSpace: SRGBColorSpace,
+        }}
+        camera={{ fov: 32, near: 0.05, far: 80, position: [0, 9, 6] }}
+        style={{ width: '100%', height: '100%', touchAction: 'none' }}
+        aria-hidden
+      >
+        <WorldRaf />
+        <CameraRig />
+        <Lighting quality={quality} />
+        <Sky />
+        <Ocean />
+        <Board labelPortal={labels} />
+        <RouteHistory />
+        <TrailMarkers />
+        <Suspense fallback={null}>
+          <Flight />
+        </Suspense>
+        <PostEffects ambientOcclusion={quality.ambientOcclusion} />
+      </Canvas>
       {/* Mounted before the canvas content, so the label's target never changes. */}
       <div ref={labels} className="pointer-events-none absolute inset-0 overflow-hidden" />
     </div>
   )
 }
-
-

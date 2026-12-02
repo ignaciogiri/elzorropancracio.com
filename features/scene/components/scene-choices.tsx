@@ -4,6 +4,7 @@ import { CaretRightIcon } from '@phosphor-icons/react'
 import { useEffect } from 'react'
 
 import { audio } from '@/features/audio/audio-engine'
+import type { DialogueLine } from '@/features/game/game-dialogue'
 import { copy } from '@/lib/copy/es-ar'
 
 import './scene.css'
@@ -19,7 +20,21 @@ export interface SceneChoice {
  * kid's colour with the same thick outline as speech, the one you're on lit
  * white with a pointer in the margin. Picked with the pointer or keys 1–9.
  */
-export function SceneChoices({ choices }: { choices: SceneChoice[] }) {
+export function SceneChoices({
+  choices,
+  voiceLines = [],
+}: {
+  choices: SceneChoice[]
+  /** What the kid will say for each choice: loaded now, so it plays the moment it's picked. */
+  voiceLines?: DialogueLine[]
+}) {
+  const voiceKey = voiceLines.map((l) => l.text).join('|')
+  useEffect(() => {
+    audio.prefetchVoices(voiceLines)
+    // Only when the choices change, not on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [voiceKey])
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const n = Number(event.key)

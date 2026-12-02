@@ -1,14 +1,17 @@
 import 'server-only'
 
+import { cacheLife, cacheTag } from 'next/cache'
+
+import { CLUES_TAG } from '@/features/clue/clue-cache'
 import { getClueAsks, getClueBook } from '@/features/clue/clue-queries'
-import type { ClueAsks, ClueBook } from '@/features/clue/types/clue'
-import type { DialogueBook } from '@/features/dialogue/dialogue-book'
+import { DIALOGUE_TAG } from '@/features/dialogue/dialogue-cache'
 import { getDialogueBook } from '@/features/dialogue/dialogue-queries'
 import type { Avatar } from '@/features/game/game-logic'
 import type { Speaker } from '@/features/game/game-dialogue'
 import type { ProvinceCode } from '@/features/province/types/province'
 
-import { findVoiceLine, type VoiceLine, voiceManifest } from './voice-manifest'
+import { voiceFor } from './audio-cast'
+import { voiceManifest } from './voice-manifest'
 import { storedClipUrl } from './voice-store'
 
 export interface ClipRequest {
@@ -26,12 +29,23 @@ export function hasVoiceProvider(): boolean {
   return Boolean(process.env.BLOB_READ_WRITE_TOKEN)
 }
 
-let cached: { book: ClueBook; dialogue: DialogueBook; asks: ClueAsks; manifest: VoiceLine[] } | null = null
-function manifestFor(book: ClueBook, dialogue: DialogueBook, asks: ClueAsks): VoiceLine[] {
-  if (cached?.book !== book || cached.dialogue !== dialogue || cached.asks !== asks) {
-    cached = { book, dialogue, asks, manifest: voiceManifest(book, dialogue, asks) }
-  }
-  return cached.manifest
+/**
+ * Every line the game says, by speaker, voice and words → its clip. Built once
+ * and cached until clues or dialogue change (rebuilding the manifest and
+ * reading the books on each request made every voice lookup slow).
+ */
+async function voiceIndex(): Promise<Record<string, string>> {
+  'use cache'
+  cacheTag(CLUES_TAG, DIALOGUE_TAG)
+  cacheLife('max')
+  const [clues, dialogue, asks] = await Promise.all([getClueBook(), getDialogueBook(), getClueAsks()])
+  const index: Record<string, string> = {}
+  for (const line of voiceManifest(clues, dialogue, asks)) index[indexKey(line.speaker, line.voice, line.text)] = line.pathname
+  return index
+}
+
+function indexKey(speaker: string, voice: string, text: string): string {
+  return `${speaker}|${voice}|${text}`
 }
 
 /**
@@ -42,9 +56,13 @@ function manifestFor(book: ClueBook, dialogue: DialogueBook, asks: ClueAsks): Vo
  */
 export async function getVoiceClip(request: ClipRequest): Promise<ClipResult> {
   if (!hasVoiceProvider()) return { status: 'not-configured' }
-  const [clues, dialogue, asks] = await Promise.all([getClueBook(), getDialogueBook(), getClueAsks()])
-  const entry = findVoiceLine(manifestFor(clues, dialogue, asks), request)
-  if (!entry) return { status: 'unknown-line' }
-  const url = await storedClipUrl(entry.pathname)
+  const pathname = (await voiceIndex())[indexKey(request.speaker, voiceFor(request.speaker, request), request.text)]
+  if (!pathname) return { status: 'unknown-line' }
+  // Clips live at a known address in the media store: point there straight
+  // away instead of asking Blob first (one round trip less per line). A clip
+  // that isn't recorded just 404s there, and the line plays silently.
+  const base = process.env.NEXT_PUBLIC_MEDIA_BASE_URL
+  if (base) return { status: 'ok', url: `${base}/${pathname}` }
+  const url = await storedClipUrl(pathname)
   return url ? { status: 'ok', url } : { status: 'not-recorded' }
 }

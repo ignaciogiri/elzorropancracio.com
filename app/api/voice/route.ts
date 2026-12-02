@@ -37,13 +37,16 @@ export async function GET(request: Request): Promise<Response> {
       // Not recorded yet: the line plays silently (the live site never records).
       return Response.json({ error: 'not-recorded' }, { status: 404 })
     }
-    // The clip lives in Vercel Blob (CORS-enabled CDN). Cached for an hour,
-    // not forever: recordings can be re-taken, recast or moved.
+    // The clip lives in Vercel Blob (CORS-enabled CDN). Its address is fixed
+    // by the line's words and voice (a re-take overwrites the same file; a
+    // recast bumps the client's `v`), so the CDN keeps this redirect for a
+    // year; browsers for an hour.
     return new Response(null, {
       status: 307,
       headers: {
         Location: result.url,
-        'Cache-Control': 'public, max-age=3600, s-maxage=3600',
+        'Cache-Control': 'public, max-age=3600',
+        'CDN-Cache-Control': 'public, s-maxage=31536000, stale-while-revalidate=86400',
       },
     })
   } catch (error) {

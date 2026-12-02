@@ -139,7 +139,7 @@ export function AdventureScene() {
   // The subtitle types along with the voice: it waits for the line to be
   // heard, then keeps pace with it.
   const lineText = dialogue.line?.text ?? ''
-  const { revealed, setRevealed, charsPerSecond, waiting } = useLineReveal(lineText, dialogue.timing, dialogue.index)
+  const { revealed, setRevealed, charsPerSecond, waiting } = useLineReveal(lineText, dialogue.timing, `${dialogue.index}:${dialogue.take}`)
 
   const next = useCallback(() => {
     if (dialogue.done) return
@@ -403,6 +403,7 @@ export function AdventureScene() {
         revealed={revealed}
         waiting={waiting}
         charsPerSecond={charsPerSecond}
+        take={dialogue.take}
         line={(() => {
           const shown = talking ? dialogue.line : lastLine
           return shown ? { ...shown, name: speakerName(shown, player?.name ?? '') } : null
@@ -410,7 +411,7 @@ export function AdventureScene() {
       >
         {!talking && visibleChoices.length > 0 && (
           <div onClick={(event) => event.stopPropagation()}>
-            <SceneChoices choices={visibleChoices} />
+            <SceneChoices choices={visibleChoices} voiceLines={visibleChoices.map((c) => kidSays(c.label, player.avatar))} />
           </div>
         )}
       </DialogueDeck>

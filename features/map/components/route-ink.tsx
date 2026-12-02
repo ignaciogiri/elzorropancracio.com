@@ -215,17 +215,7 @@ const stampFragment = /* glsl */ `
 const stampGeometry = new PlaneGeometry(0.34, 0.34)
 stampGeometry.rotateX(-Math.PI / 2)
 
-/** An inked "X" that splats onto the province you just landed on. */
-export function LandingStamp() {
-  const location = useGame((s) => s.location)
-  const phase = useGame((s) => s.phase)
-  const trailLength = useGame((s) => s.trail.length)
-  if (location === null || phase === 'idle' || phase === 'flying') return null
-  // Already popped in during the flight's touchdown: appear settled.
-  return <Stamp key={`${location}-${trailLength}`} code={location} animate={false} />
-}
-
-/** The ink landing mark; `animate` pops it in with a little overshoot. */
+/** The neutral ink landing mark, popped in at touchdown; `animate` adds a little overshoot. */
 export function Stamp({ code, animate }: { code: ProvinceCode; animate: boolean }) {
   const mesh = useRef<Mesh>(null)
   const material = useMemo(

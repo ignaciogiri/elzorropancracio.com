@@ -1,91 +1,111 @@
 'use client'
 
 import { useFrame } from '@react-three/fiber'
-import { useRef } from 'react'
-import {
-  AdditiveBlending,
-  CylinderGeometry,
-  DoubleSide,
-  type Mesh,
-  MeshStandardMaterial,
-  PlaneGeometry,
-  ShaderMaterial,
-  Shape,
-  ShapeGeometry,
-  SphereGeometry,
-} from 'three'
+import { useEffect, useMemo, useRef } from 'react'
+import { AdditiveBlending, DoubleSide, PlaneGeometry, ShaderMaterial } from 'three'
 
 import { useGame } from '@/features/game/game-store'
 import type { ProvinceCode } from '@/features/province/types/province'
 
+import { surfaceHeight } from '../flight-legs'
 import { BOARD_TOP, provincePin } from '../map-geometry'
 import { prefersReducedMotion } from '../map-runtime'
-
-const poleGeometry = new CylinderGeometry(0.0055, 0.0065, 0.22, 12)
-poleGeometry.translate(0, 0.11, 0)
-const poleMaterial = new MeshStandardMaterial({ color: '#6b4a2e', roughness: 0.6 })
-const knobGeometry = new SphereGeometry(0.011, 16, 12)
-const knobMaterial = new MeshStandardMaterial({ color: '#d6a650', roughness: 0.35, metalness: 0.3 })
-
-// A pennant cut from paper.
-const pennant = new Shape()
-pennant.moveTo(0, 0)
-pennant.quadraticCurveTo(0.05, -0.006, 0.1, -0.03)
-pennant.quadraticCurveTo(0.05, -0.05, 0, -0.065)
-pennant.lineTo(0, 0)
-const flagGeometry = new ShapeGeometry(pennant, 12)
-const flagMaterial = new MeshStandardMaterial({
-  color: '#b0553a',
-  roughness: 0.7,
-  side: DoubleSide,
-})
+import { NOISE_GLSL } from '../shaders/noise'
 
 const glowGeometry = new PlaneGeometry(0.5, 0.5)
 glowGeometry.rotateX(-Math.PI / 2)
 
-/** Flags on every province where the trail was right; a soft pulse "you are here". */
+const markGeometry = new PlaneGeometry(0.3, 0.3)
+markGeometry.rotateX(-Math.PI / 2)
+
+/** Map inks (linear RGB): green for a right stop, red for a wrong one. */
+const RIGHT_INK = [0.07, 0.3, 0.11]
+const WRONG_INK = [0.58, 0.12, 0.07]
+
+const markVertex = /* glsl */ `
+  varying vec2 vUv;
+  void main() { vUv = uv - 0.5; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+`
+
+// A hand-inked tick or cross: two wobbly pen strokes, pooling a little
+// darker at their edges, like the route's dots.
+const markFragment = /* glsl */ `
+  uniform vec3 uInk;
+  uniform float uRight;
+  uniform float uSeed;
+  varying vec2 vUv;
+  ${NOISE_GLSL}
+  float stroke(vec2 p, vec2 a, vec2 b) {
+    vec2 pa = p - a;
+    vec2 ba = b - a;
+    float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+    // Thicker in the middle of the stroke, thinner at its ends.
+    return length(pa - ba * h) - 0.034 * (0.75 + 0.35 * sin(h * 3.1416));
+  }
+  void main() {
+    vec2 p = vUv + (vec2(valueNoise(vUv * 9.0 + uSeed), valueNoise(vUv * 9.0 - uSeed)) - 0.5) * 0.025;
+    float d = uRight > 0.5
+      ? min(stroke(p, vec2(-0.2, 0.02), vec2(-0.06, -0.15)), stroke(p, vec2(-0.06, -0.15), vec2(0.23, 0.21)))
+      : min(stroke(p, vec2(-0.17, 0.18), vec2(0.17, -0.17)), stroke(p, vec2(-0.16, -0.17), vec2(0.18, 0.17)));
+    float alpha = 1.0 - smoothstep(-0.004, 0.004, d);
+    if (alpha < 0.01) discard;
+    float rim = smoothstep(-0.018, 0.0, d);
+    vec3 ink = mix(uInk, uInk * 0.65, rim * 0.6) * (0.92 + 0.1 * valueNoise(p * 80.0 + uSeed));
+    gl_FragColor = vec4(ink, alpha * 0.95);
+    #include <colorspace_fragment>
+  }
+`
+
+/**
+ * Every province you've landed on, marked on the map: a green tick where the
+ * trail was right, a red cross where Pancracio hadn't been. A soft pulse
+ * shows where you are.
+ */
 export function TrailMarkers() {
   const route = useGame((s) => s.route)
   const step = useGame((s) => s.step)
+  const trail = useGame((s) => s.trail)
   const location = useGame((s) => s.location)
   const phase = useGame((s) => s.phase)
 
   if (phase === 'idle') return null
-  const found = route.slice(0, step + 1)
+  const right = new Set(route.slice(0, step + 1))
+  // A stop joins the trail on landing, so every one here has its verdict.
+  const visited = [...new Set(trail)]
 
   return (
     <group>
-      {found.map((code) => (
-        <Flag key={code} code={code} />
+      {visited.map((code) => (
+        <VisitMark key={code} code={code} right={right.has(code)} />
       ))}
       {location !== null && <HerePulse code={location} />}
     </group>
   )
 }
 
-function Flag({ code }: { code: ProvinceCode }) {
+function VisitMark({ code, right }: { code: ProvinceCode; right: boolean }) {
   const [x, z] = provincePin(code)
-  const flag = useRef<Mesh>(null)
-
-  useFrame(({ clock }) => {
-    if (!flag.current || prefersReducedMotion()) return
-    const t = clock.elapsedTime * 2.4 + code
-    flag.current.rotation.y = Math.sin(t) * 0.22
-    flag.current.scale.x = 1 + Math.sin(t * 1.7) * 0.04
-  })
-
+  const material = useMemo(
+    () =>
+      new ShaderMaterial({
+        vertexShader: markVertex,
+        fragmentShader: markFragment,
+        transparent: true,
+        depthWrite: false,
+        side: DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: -3,
+        uniforms: {
+          uInk: { value: right ? RIGHT_INK : WRONG_INK },
+          uRight: { value: right ? 1 : 0 },
+          uSeed: { value: code * 1.37 },
+        },
+      }),
+    [code, right]
+  )
+  useEffect(() => () => material.dispose(), [material])
   return (
-    <group position={[x, BOARD_TOP, z]}>
-      <mesh geometry={poleGeometry} material={poleMaterial} castShadow />
-      <mesh geometry={knobGeometry} material={knobMaterial} position-y={0.225} castShadow />
-      <mesh
-        ref={flag}
-        geometry={flagGeometry}
-        material={flagMaterial}
-        position={[0.004, 0.215, 0]}
-        castShadow
-      />
-    </group>
+    <mesh geometry={markGeometry} material={material} position={[x, surfaceHeight(x, z) + 0.008, z]} renderOrder={3} />
   )
 }
 
@@ -132,11 +152,6 @@ function HerePulse({ code }: { code: ProvinceCode }) {
   })
 
   return (
-    <mesh
-      geometry={glowGeometry}
-      material={material.current}
-      position={[x, BOARD_TOP + 0.006, z]}
-      renderOrder={3}
-    />
+    <mesh geometry={glowGeometry} material={material.current} position={[x, BOARD_TOP + 0.006, z]} renderOrder={3} />
   )
 }

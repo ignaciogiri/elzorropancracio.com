@@ -142,7 +142,9 @@ export class MusicPlayer {
     element.crossOrigin = 'anonymous'
     element.src = track.url
     element.loop = true
-    element.preload = 'auto'
+    // Stream as it plays: downloading whole songs on arrival would compete
+    // with the voices for the connection.
+    element.preload = 'metadata'
     const node = ctx.createMediaElementSource(element)
     const gain = ctx.createGain()
     gain.gain.value = 0
