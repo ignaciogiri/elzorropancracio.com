@@ -164,15 +164,20 @@ export function ProvinceSheet({
         </div>
 
         {/* The page: name, locator, data, text. */}
-        <article className="grid content-start gap-10 lg:sticky lg:top-8 lg:self-start lg:pt-2">
+        {/*
+          A size container, so the name scales with this column rather than
+          the window: one long word ("Corrientes") can't wrap, and at a fixed
+          size it would push the outline and the data row off the page.
+        */}
+        <article className="@container grid grid-cols-[minmax(0,1fr)] content-start gap-8 lg:sticky lg:top-8 lg:self-start lg:pt-2">
           <header className="flex items-start justify-between gap-6 pr-24 sm:pr-28">
             <h2
               id="province-sheet-title"
-              className="type-place text-[clamp(56px,7.4vw,124px)]"
+              className="type-place min-w-0 text-[clamp(28px,10cqi,124px)]"
             >
               {province.name}
             </h2>
-            <ProvinceOutline code={code} className="mt-2 h-auto w-[clamp(72px,9vw,132px)] shrink-0 text-foreground" />
+            <ProvinceOutline code={code} className="mt-1 h-auto w-[clamp(64px,13cqi,132px)] shrink-0 text-foreground" />
           </header>
 
           <ProvinceFacts code={code} />

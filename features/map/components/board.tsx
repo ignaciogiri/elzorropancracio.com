@@ -46,9 +46,28 @@ function provinceGeometry(code: ProvinceCode): ExtrudeGeometry {
     bevelSegments: 1,
     curveSegments: 1,
   })
+  if (code === CABA) enlargeCaba(geometry)
   geometry.computeVertexNormals()
   geometryCache.set(code, geometry)
   return geometry
+}
+
+const CABA: ProvinceCode = 1
+/** True to scale, the city is a few pixels wide; this makes it a playable tile. */
+const CABA_SCALE = 4.5
+/** A little taller than its neighbours, so it sits on top of Buenos Aires instead of z-fighting it. */
+const CABA_HEIGHT = 1.25
+
+/** Scales the city's slab around its own centre (in the shape plane; z is height). */
+function enlargeCaba(geometry: ExtrudeGeometry) {
+  geometry.computeBoundingBox()
+  const box = geometry.boundingBox
+  if (!box) return
+  const cx = (box.min.x + box.max.x) / 2
+  const cy = (box.min.y + box.max.y) / 2
+  geometry.translate(-cx, -cy, 0)
+  geometry.scale(CABA_SCALE, CABA_SCALE, CABA_HEIGHT)
+  geometry.translate(cx, cy, 0)
 }
 
 const LIFT_HOVER = 0.045
@@ -259,7 +278,7 @@ function BoardLabel({
   )
 }
 
-const cabaHitGeometry = new CylinderGeometry(0.11, 0.11, 0.2, 16)
+const cabaHitGeometry = new CylinderGeometry(0.13, 0.13, 0.2, 16)
 
 /** Ciudad de Buenos Aires is a few pixels wide: give it a finger-sized target. */
 function CabaHitTarget() {

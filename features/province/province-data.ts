@@ -324,7 +324,11 @@ export function isProvinceCode(value: number): value is ProvinceCode {
   return Number.isInteger(value) && value >= 1 && value <= PROVINCE_COUNT
 }
 
+/** The city gets its own brick red: in a centro ochre it vanished into Buenos Aires. */
+const CABA_COLOR = '#c2573b'
+
 export function provinceColor(code: ProvinceCode): string {
+  if (code === 1) return CABA_COLOR
   const { region } = getProvince(code)
   const palette = REGION_COLORS[region]
   const index = PROVINCES.filter((p) => p.region === region).findIndex(
