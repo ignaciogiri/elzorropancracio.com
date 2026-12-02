@@ -12,10 +12,10 @@ import './scene.css'
 
 /** Painted character art (gouache storybook style), cut out on transparency. */
 export const CHARACTER_ART = {
-  boy: mediaUrl('characters/boy.webp'),
-  girl: mediaUrl('characters/girl-2.webp'),
-  fox: mediaUrl('characters/fox.webp'),
-  ranger: mediaUrl('characters/ranger.webp'),
+  boy: mediaUrl('characters/boy-2.webp'),
+  girl: mediaUrl('characters/girl-3.webp'),
+  fox: mediaUrl('characters/fox-2.webp'),
+  ranger: mediaUrl('characters/ranger-3.webp'),
 } as const
 
 /** Painted head portraits, same style and characters. */

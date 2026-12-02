@@ -16,8 +16,8 @@ const TRAVEL_MARGIN = 1.6
 /** How far the stop framing sits from the province (the landing push-in ends here). */
 const STOP_DISTANCE = 3.4
 
-/** Width of the DOM side panel the overview leaves free on wide screens. */
-const SIDE_PANEL_PX = 440
+/** Room the province picker takes on wide screens: PanelShell's md:w-[460px] plus its md:right-5. */
+const SIDE_PANEL_PX = 480
 const UP = new Vector3(0, 1, 0)
 
 type Pose = 'idle' | 'overview' | 'flying' | 'stop'
@@ -92,6 +92,8 @@ export function CameraRig() {
     const aspect = size.width / Math.max(1, size.height)
     const wide = size.width >= 900 && aspect > 1.1
     const portrait = aspect < 0.9
+    // The province picker is the only side panel; elsewhere (the briefing) the country centres.
+    const sidePanel = wide && pickerOpen && (phase === 'clue' || phase === 'wrong')
 
     let pose: Pose = 'overview'
     if (phase === 'idle') pose = 'idle'
@@ -115,8 +117,7 @@ export function CameraRig() {
       direction.set(Math.sin(angle) * 0.55, 0.86, Math.cos(angle) * 0.55).normalize()
       const elevation = Math.asin(direction.y)
 
-      const usableWidth =
-        pose === 'overview' && wide ? size.width - SIDE_PANEL_PX : size.width
+      const usableWidth = pose === 'overview' && sidePanel ? size.width - SIDE_PANEL_PX : size.width
       const usableAspect = usableWidth / Math.max(1, size.height)
       const heightShare = portrait && pose === 'overview' ? 0.6 : 1
       const needH = (halfDepth * Math.sin(elevation) * 1.12) / heightShare
@@ -130,7 +131,7 @@ export function CameraRig() {
       const visibleWidth = 2 * distance * tan * aspect
       const visibleHeight = 2 * distance * tan
 
-      if (pose === 'overview' && wide) {
+      if (pose === 'overview' && sidePanel) {
         // Centre the country in the area left of the side panel.
         const shift = (SIDE_PANEL_PX / 2 / size.width) * visibleWidth
         desiredTarget.addScaledVector(right, shift)

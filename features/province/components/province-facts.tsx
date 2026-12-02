@@ -8,8 +8,9 @@ import { copy } from '@/lib/copy/es-ar'
 const number = new Intl.NumberFormat('es-AR')
 
 /**
- * The atlas data row: capital, population, area and region in columns split
- * by thin rules. Shared by the Ficha and the scene title so they match.
+ * The atlas data row: capital, population, area and region. A small dim
+ * label over the fact itself, which carries the weight. Shared by the Ficha
+ * and the scene title so they match.
  */
 export function ProvinceFacts({ code, className }: { code: ProvinceCode; className?: string }) {
   const province = getProvince(code)
@@ -21,11 +22,11 @@ export function ProvinceFacts({ code, className }: { code: ProvinceCode; classNa
     { label: copy.sheet.region, value: REGION_LABELS[province.region] },
   ]
   return (
-    <dl className={cn('grid grid-cols-2 gap-y-4 sm:grid-cols-4', className)}>
-      {facts.map((fact, i) => (
-        <div key={fact.label} className={i % 2 === 0 ? 'pr-4 sm:[&:nth-child(3)]:border-l sm:[&:nth-child(3)]:border-current/50 sm:[&:nth-child(3)]:px-4' : 'border-l border-current/50 px-4'}>
-          <dt className="type-label">{fact.label}</dt>
-          <dd className="type-meta mt-0.5 opacity-80">{fact.value}</dd>
+    <dl className={cn('grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4', className)}>
+      {facts.map((fact) => (
+        <div key={fact.label} className="grid min-w-0 content-start gap-1">
+          <dt className="text-[0.6875rem] font-medium tracking-[0.14em] uppercase opacity-55">{fact.label}</dt>
+          <dd className="text-lg leading-tight font-medium text-balance tabular-nums">{fact.value}</dd>
         </div>
       ))}
     </dl>

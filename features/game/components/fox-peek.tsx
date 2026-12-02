@@ -3,7 +3,6 @@
 import { useRef } from 'react'
 
 import { audio } from '@/features/audio/audio-engine'
-import { CHARACTER_ART } from '@/features/scene/components/scene-character'
 import { copy } from '@/lib/copy/es-ar'
 import { mediaUrl } from '@/lib/media'
 import { gsap, useGSAP } from '@/lib/gsap'
@@ -21,6 +20,9 @@ import { gsap, useGSAP } from '@/lib/gsap'
  * body piece carries everything else. Frames are hidden by default, so
  * reduced motion and the pre-hydration render show the plain painting.
  */
+/** The waving fox: his arm, tail and eye pieces are cut to match this drawing (the scenes use another pose). */
+const FOX_ART = mediaUrl('characters/fox.webp')
+
 /** The forearm above the elbow (painting px), plus the round joint cap it turns on. */
 const FOREARM = { left: 0, top: 234, right: 150, bottom: 520 }
 const ELBOW = { x: 122, y: 540, r: 50 }
@@ -248,10 +250,10 @@ export function FoxPeek() {
         className="pointer-events-auto relative size-full origin-bottom-right drop-shadow-[0_24px_34px_rgb(0_0_0/0.45)]"
       >
         {/* Plain <img>s: transparent art, clipped and swapped. */}
-        <img src={CHARACTER_ART.fox} alt="" draggable={false} className={layer} style={{ clipPath: polygon(BODY) }} />
+        <img src={FOX_ART} alt="" draggable={false} className={layer} style={{ clipPath: polygon(BODY) }} />
         <img
           data-pose="tail-rest"
-          src={CHARACTER_ART.fox}
+          src={FOX_ART}
           alt=""
           draggable={false}
           className={layer}
@@ -259,7 +261,7 @@ export function FoxPeek() {
         />
         <img
           ref={forearm}
-          src={CHARACTER_ART.fox}
+          src={FOX_ART}
           alt=""
           draggable={false}
           className={layer}
